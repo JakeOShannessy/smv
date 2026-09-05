@@ -84,8 +84,12 @@ void GetBoundaryColors3(patchdata *patchi, float *t, int start, int nt, unsigned
   // It's not clear when it will be set.
   int old_showpatch = showpatch;
   showpatch = 1;
-  if(global_scalebar == NULL) NEWMEMORY(global_scalebar, sizeof(scalebar));
-  CreateScalebar(global_scalebar);
+  if(global_scalebar_def == NULL) {
+    NEWMEMORY(global_scalebar_def, sizeof(scalebar_def));
+    memset(global_scalebar_def, 0, sizeof(scalebar_def));
+  }
+  UpdateScalebarBndf(global_scalebar_def);
+  RenderScalebar(global_scalebar_def, global_scalebar);
   showpatch = old_showpatch;
 
 }
@@ -167,8 +171,12 @@ void UpdateAllBoundaryColors(int flag){
   FREEMEMORY(list);
   // TODO: this shouldn't happen if smokeview isn't configured for it.
   // Create or update the scalebar
-  if(global_scalebar == NULL) NEWMEMORY(global_scalebar, sizeof(scalebar));
-  CreateScalebar(global_scalebar);
+  if(global_scalebar_def == NULL) {
+    NEWMEMORY(global_scalebar_def, sizeof(scalebar_def));
+    memset(global_scalebar_def, 0, sizeof(scalebar_def));
+  }
+  UpdateScalebarBndf(global_scalebar_def);
+  RenderScalebar(global_scalebar_def, global_scalebar);
 }
 
 /* ------------------ GetBoundaryLabels ------------------------ */

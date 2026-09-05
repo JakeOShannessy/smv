@@ -244,6 +244,9 @@ EXTERNCPP void UpdateShowColorbar(int *showcfast_arg, int *show_slice_colorbar_a
 EXTERNCPP void UpdateTimeLabels(void);
 EXTERNCPP void UpdateOutlineMode(void);
 EXTERNCPP void CreateScalebar(scalebar *sbar);
+EXTERNCPP void UpdateScalebarSlcf(scalebar_def *sbar);
+EXTERNCPP void UpdateScalebarBndf(scalebar_def *sbar);
+EXTERNCPP void RenderScalebar(scalebar_def *sbar_def, scalebar *sbar);
 EXTERNCPP void DrawVerticalScalebar(scalebar *sbar);
 EXTERNCPP void DrawHorizontalScalebar(scalebar *sbar);
 

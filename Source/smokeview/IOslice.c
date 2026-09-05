@@ -1306,8 +1306,12 @@ void SetSliceColors(float smin, float smax, slicedata *sd, int flag, int *errorc
   }
   // TODO: this shouldn't happen if smokeview isn't configured for it.
   // Create or update the scalebar
-  if(global_scalebar == NULL) NEWMEMORY(global_scalebar, sizeof(scalebar));
-  CreateScalebar(global_scalebar);
+  if(global_scalebar_def == NULL) {
+    NEWMEMORY(global_scalebar_def, sizeof(scalebar_def));
+    memset(global_scalebar_def, 0, sizeof(scalebar_def));
+  }
+  UpdateScalebarSlcf(global_scalebar_def);
+  RenderScalebar(global_scalebar_def, global_scalebar);
 }
 
 /* ------------------ UpdateAllSliceColors ------------------------ */

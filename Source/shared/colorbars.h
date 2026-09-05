@@ -54,24 +54,6 @@ typedef struct _colorbardata {
   float colorbar_rgb[3 * 1024], colorbar_lab[3 * 1024];
 } colorbardata;
 
-typedef struct _scalebarticks {
-  /// @brief An allocated array of floats that correspond to the tick values
-  /// from the start of the scale bar to the end of the scale bar. Note that
-  /// this is not necessarily low to high but may also be high to low. The range
-  /// is from ticks[0] to ticks[n_ticks-1].
-  float *ticks;
-  float start_value;
-  float end_value;
-  /// @brief The labels for each of the tick values.
-  char **tick_labels;
-  /// @brief The number of ticks and the length of the ticks arrays. If zero,
-  /// this structure has not been initialized, otherwise the value must be at
-  /// least 2.
-  int n_ticks;
-  // A string describing the expoential factor used, e.g. "×10⁻³".
-  char exp_factor_label[256];
-} scalebarticks;
-
 #define MAX_TOP_LABEL_LENGTH 256
 typedef struct _top_labels {
   /// @brief The type of value this data is, e.g.: slice, plot3d
@@ -88,16 +70,57 @@ typedef struct _top_labels {
   char scale_factor[MAX_TOP_LABEL_LENGTH];
 } top_labels;
 
-typedef struct _scalebar {
+typedef struct _scalebarticks {
+  /// @brief An allocated array of floats that correspond to the tick values
+  /// from the start of the scale bar to the end of the scale bar. Note that
+  /// this is not necessarily low to high but may also be high to low. The range
+  /// is from ticks[0] to ticks[n_ticks-1].
+  float *ticks;
+  /// @brief The first and last ticks do not have to be at the ends of the
+  /// scale. Each end of the scale is specified by start_value and end_value.
+  float start_value;
+  /// @brief The first and last ticks do not have to be at the ends of the
+  /// scale. Each end of the scale is specified by start_value and end_value.
+  float end_value;
+  /// @brief The labels for each of the tick values.
+  char **tick_labels;
+  /// @brief The number of ticks and the length of the ticks arrays. If zero,
+  /// this structure has not been initialized, otherwise the value must be at
+  /// least 2.
+  int n_ticks;
+} scalebarticks;
+
+
+typedef struct _scalebar_legend {
   /// @brief Labels that appear at the top or end of the scale bar to describe
   /// the scale bar.
   top_labels labels;
   /// @brief Ticks that will bar marked (with labels) on the scale bar.
   scalebarticks ticks;
-  /// @brief The color scheme that will be used for the scale bar (future use).
+} scalebar_legend;
+
+typedef struct _scalebar {
+  /// @brief A scalebar can have one or more "legends", i.e., the numerical and
+  /// text parts that refer to the colorbar. It's technically possible to have
+  /// no legends associated in a scalebar and just have the colorbar, but that
+  /// would be unusual and wouldn't serve much puspose.
+  scalebar_legend *legends;
+  /// @brief The number of legends, the length of the legends field.
+  int n_legends;
+  /// @brief The color scheme that will be
+  /// used for the scale bar (future use).
   colorbardata *colorbar;
   char *units;
 } scalebar;
+
+typedef struct _scalebar_def {
+  // TODO: some states are incompatible
+  scalebar_legend *slcf_legend;
+  scalebar_legend *bndf_legend;
+  /// @brief The color scheme that will be
+  /// used for the scale bar (future use).
+  colorbardata *colorbar;
+} scalebar_def;
 
 typedef struct {
   /// @brief The capacity of the colorbarinfo array.

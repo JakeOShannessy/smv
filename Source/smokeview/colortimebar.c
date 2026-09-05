@@ -1,3 +1,4 @@
+#include "dmalloc.h"
 #include "options.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -1122,6 +1123,13 @@ int tiso() {
   return 0;
 }
 
+int GetStartEndBndf(float *start, float *end) {
+  /* -------------- boundary left labels ------------ */
+  *start = boundarylevels256[0];
+  *end = boundarylevels256[255];
+  return 0;
+}
+
 // TODO: this should be able to handle multiple scale bars being set.
 /**
  * @brief Depending on the loaded/selected data, determine the values of the
@@ -1208,6 +1216,33 @@ int GetStartEnd(float *start, float *end) {
   return 1;
 }
 
+int GetStartEndSlcf(float *start, float *end) {
+  /* -------------- slice left labels ------------ */
+  boundsdata *sb = slicebounds + slicefile_labelindex;
+  *start = sb->levels256[0];
+  *end = sb->levels256[255];
+  return 0;
+}
+
+void CreateTopLabelsBndf(scalebarticks *sbt, top_labels *labels) {
+  // -------------- boundary file top labels ------------
+  int patchunitclass, patchunittype;
+  patchdata *patchi =
+      global_scase.patchinfo + global_scase.boundarytypes[iboundarytype];
+
+  strcpy(labels->value_category, "Bndry");
+  strcpy(labels->quantity, patchi->label.shortlabel);
+  strcpy(labels->units, patchi->label.unit);
+  GetUnitInfo(patchi->label.unit, &patchunitclass, &patchunittype);
+  if(patchunitclass >= 0 && patchunitclass < nunitclasses) {
+    if(patchunittype > 0) {
+      strcpy(labels->units,
+             unitclasses[patchunitclass].units[patchunittype].unit);
+    }
+  }
+  strcpy(labels->scale_factor, "");
+}
+
 /**
  * @brief Populate a top_labels struct with the basic information about a
  * dataset that will be shown by the scale bar.
@@ -1279,7 +1314,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
                  unitclasses[partunitclass].units[partunittype].unit);
         }
       }
-      strcpy(labels->scale_factor, sbt->exp_factor_label);
+      strcpy(labels->scale_factor, "");
     }
     // TODO: else clause needed
   }
@@ -1299,7 +1334,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
                unitclasses[sliceunitclass].units[sliceunittype].unit);
       }
     }
-    strcpy(labels->scale_factor, sbt->exp_factor_label);
+    strcpy(labels->scale_factor, "");
   }
   else if(show_hvacnode_colorbar_local == 1 &&
           // -------------- HVAC file node top labels ------------
@@ -1310,7 +1345,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
     strcpy(labels->subcategory, "node");
     strcpy(labels->quantity, hi->label.shortlabel);
     strcpy(labels->units, hi->label.unit);
-    strcpy(labels->scale_factor, sbt->exp_factor_label);
+    strcpy(labels->scale_factor, "");
   }
   else if(show_hvacduct_colorbar_local == 1 &&
           // -------------- HVAC file duct top labels ------------
@@ -1321,7 +1356,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
     strcpy(labels->subcategory, "duct");
     strcpy(labels->quantity, hi->label.shortlabel);
     strcpy(labels->units, hi->label.unit);
-    strcpy(labels->scale_factor, sbt->exp_factor_label);
+    strcpy(labels->scale_factor, "");
   }
   else if(showpatch == 1 && wall_cell_color_flag == 0) {
     // -------------- boundary file top labels ------------
@@ -1339,7 +1374,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
                unitclasses[patchunitclass].units[patchunittype].unit);
       }
     }
-    strcpy(labels->scale_factor, sbt->exp_factor_label);
+    strcpy(labels->scale_factor, "");
   }
   else if(showcfast_local == 1) {
     // -------------- zone top labels ------------
@@ -1354,7 +1389,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
                unitclasses[zoneunitclass].units[zoneunittype].unit);
       }
     }
-    strcpy(labels->scale_factor, sbt->exp_factor_label);
+    strcpy(labels->scale_factor, "");
   }
   else if(showplot3d == 1) {
     // -------------- plot3d top labels ------------
@@ -1373,8 +1408,26 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
                unitclasses[plot3dunitclass].units[plot3dunittype].unit);
       }
     }
-    strcpy(labels->scale_factor, sbt->exp_factor_label);
+    strcpy(labels->scale_factor, "");
   }
+}
+
+scalebar_legend *NewScalebarLegend() {
+  scalebar_legend *scb;
+  NEWMEMORY(scb, sizeof(scalebar_legend));
+  return scb;
+}
+
+void AppendScalebarLegend(scalebar *sbar, scalebar_legend *sbl) {
+  if(sbar->legends == NULL) {
+    NEWMEMORY(sbar->legends, (sbar->n_legends + 1) * sizeof(scalebar_legend));
+  }
+  else {
+    RESIZEMEMORY(sbar->legends,
+                 (sbar->n_legends + 1) * sizeof(scalebar_legend));
+  }
+  memcpy(&sbar->legends[sbar->n_legends], sbl, sizeof(scalebar_legend));
+  sbar->n_legends++;
 }
 
 /**
@@ -1423,90 +1476,10 @@ void DrawVerticalTopLabels(top_labels *labels, const GLfloat *color,
  *
  * @param[in] labels The text to be drawn.
  */
-void DrawVerticalColorbarRegLabelsTopLabels(top_labels *labels) {
-  int ileft = 0;
-  int leftzone,  leftslice, leftpatch, leftiso;
-  int lefthvacduct, lefthvacnode;
-
-  int dohist = 0;
-
-  GLfloat *foreground_color ;
-
-  int showcfast_local = 0;
-  int show_slice_colorbar_local = 0;
-  int show_hvacduct_colorbar_local = 0;
-  int show_hvacnode_colorbar_local = 0;
-
-  max_colorbar_label_width = GetStringWidth("123456");
-
-  UpdateShowColorbar(&showcfast_local, &show_slice_colorbar_local,
-    &show_hvacduct_colorbar_local, &show_hvacnode_colorbar_local);
-
-  // -------------- compute columns where left labels will occur ------------
-
-  lefthvacnode = 0;
-  lefthvacduct = 0;
-  leftslice    = 0;
-  leftpatch    = 0;
-  leftiso      = 0;
-  ileft        = 0;
-  if(showiso_colorbar == 1)leftiso = ileft++;
-  if(showsmoke == 1&&parttype != 0)  ileft++;
-  if(show_slice_colorbar_local == 1){
-    leftslice = ileft++;
-  }
-  if(showpatch == 1 && wall_cell_color_flag == 0)leftpatch = ileft++;
-  if(show_hvacnode_colorbar_local == 1)lefthvacnode = ileft++;
-  if(show_hvacduct_colorbar_local == 1)lefthvacduct = ileft++;
-  leftzone = ileft++;
-
+void DrawVerticalColorbarRegLabelsTopLabels(top_labels *labels, int leftslice) {
+  GLfloat *foreground_color;
   foreground_color = &(foregroundcolor[0]);
-  // TODO: should these be mutually exclusive?
-  // -------------- isosurface top labels ------------
-  if(showiso_colorbar == 1) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      leftiso, 0);
-  }
-  // -------------- particle file top labels ------------
-  if(showsmoke == 1 && parttype != 0) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      leftslice, dohist == 1);
-  }
-  // -------------- slice file top labels ------------
-  if(show_slice_colorbar_local == 1) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      leftslice, 0);
-  }
-  // -------------- HVAC file node top labels ------------
-  if(show_hvacnode_colorbar_local == 1 &&
-     global_scase.hvaccoll.hvacnodevar_index >= 0) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      lefthvacnode, 0);
-  }
-  // -------------- HVAC file duct top labels ------------
-  if(show_hvacduct_colorbar_local == 1 &&
-     global_scase.hvaccoll.hvacductvar_index >= 0) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      lefthvacduct, 0);
-  }
-  // -------------- boundary file top labels ------------
-  if(showpatch == 1 && wall_cell_color_flag == 0) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      leftpatch, dohist == 1);
-  }
-  // -------------- zone top labels ------------
-  if(showcfast_local == 1) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      leftzone, 0);
-    max_colorbar_label_width =
-        MAX(max_colorbar_label_width, GetStringWidth(labels->scale_factor));
-    SNIFF_ERRORS("After ZONE labels");
-  }
-  // -------------- plot3d top labels ------------
-  if(showplot3d == 1) {
-    DrawVerticalTopLabels(labels, foreground_color,
-                                                      leftslice, 0);
-  }
+  DrawVerticalTopLabels(labels, foreground_color, leftslice, 0);
 }
 
 void CreateScalebar(scalebar *sbar) {
@@ -1524,12 +1497,75 @@ void CreateScalebar(scalebar *sbar) {
   top_labels tplbs = {0};
   CreateTopLabels(&sbt, &tplbs);
 
-  sbar->labels = tplbs;
-  sbar->ticks = sbt;
+  scalebar_legend *sbl = NewScalebarLegend();
+  sbl->labels = tplbs;
+  sbl->ticks = sbt;
+  AppendScalebarLegend(sbar,  sbl);
 }
 
-void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt) {
-  int leftslice;
+void ClearScalebar( scalebar *sbar) {
+  FREEMEMORY(sbar->legends);
+  sbar->n_legends=0;
+
+}
+
+// Turns scalebar_def into scalebar
+void RenderScalebar(scalebar_def *sbar_def, scalebar *sbar) {
+  ClearScalebar(sbar);
+  if(sbar_def->bndf_legend) {
+    AppendScalebarLegend(sbar, sbar_def->bndf_legend);
+  }
+  if(sbar_def->slcf_legend) {
+    AppendScalebarLegend(sbar, sbar_def->slcf_legend);
+  }
+  // TODO: add the other types
+}
+
+void UpdateScalebarSlcf(scalebar_def *sbar) {
+    scalebarticks sbt = {0};
+  float tttmin;
+  float tttmax;
+  // TODO: what if we can't get start and end
+  if(!GetStartEndSlcf(&tttmin, &tttmax)) {
+    fprintf(stderr, "could not load min/max");
+  }
+  assert(!MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1,
+                                   4, 0));
+  // float ticks[5] = {20.0, 100.0, 120.0, 160.0, 235.0};
+  // MakeNonUniformScalebarTicks(&sbt, ticks, 5, 20.0, 275.0, 3, 0);
+  top_labels tplbs = {0};
+  CreateTopLabels(&sbt, &tplbs);
+
+  scalebar_legend *sbl = NewScalebarLegend();
+  sbl->labels = tplbs;
+  sbl->ticks = sbt;
+  FREEMEMORY(sbar->slcf_legend);
+  sbar->slcf_legend = sbl;
+}
+
+void UpdateScalebarBndf(scalebar_def *sbar) {
+  scalebarticks sbt = {0};
+  float tttmin;
+  float tttmax;
+  // TODO: what if we can't get start and end
+  if(!GetStartEndBndf(&tttmin, &tttmax)) {
+    fprintf(stderr, "could not load min/max");
+  }
+  assert(!MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1,
+                                   4, 0));
+  // float ticks[5] = {20.0, 100.0, 120.0, 160.0, 235.0};
+  // MakeNonUniformScalebarTicks(&sbt, ticks, 5, 20.0, 275.0, 3, 0);
+  top_labels tplbs = {0};
+  CreateTopLabelsBndf(&sbt, &tplbs);
+
+  scalebar_legend *sbl = NewScalebarLegend();
+  sbl->labels = tplbs;
+  sbl->ticks = sbt;
+  FREEMEMORY(sbar->bndf_legend);
+  sbar->bndf_legend = sbl;
+}
+
+void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice) {
   int iposition;
 
   // The foreground_color will be the color of the text
@@ -1539,7 +1575,6 @@ void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt) {
 
   max_colorbar_label_width = GetStringWidth("123456");
 
-  leftslice = 0;
   foreground_color = &(foregroundcolor[0]);
 
   iposition = -1;
@@ -1573,8 +1608,13 @@ void DrawVerticalScalebar(scalebar *sbar) {
   // TODO: pass the colorbar in as well
   DrawVerticalColorbars(vcolorbar_top_pos, vcolorbar_down_pos, nrgb_full,
                         rgb_full);
-  DrawVerticalColorbarRegLabelsTicks(&sbar->ticks);
-  DrawVerticalColorbarRegLabelsTopLabels(&sbar->labels);
+  int leftslice = 0;
+  for(int i = 0; i < sbar->n_legends; i++) {
+    scalebar_legend *sbl = &sbar->legends[i];
+    DrawVerticalColorbarRegLabelsTicks(&sbl->ticks, leftslice);
+    DrawVerticalColorbarRegLabelsTopLabels(&sbl->labels, leftslice);
+    leftslice++;
+  }
 }
 
 void DrawHorizontalColorbarRegLabelsTicks(scalebarticks *sbt) {
@@ -1722,7 +1762,10 @@ void DrawHorizontalColorbarRegLabelsTopLabels(top_labels *labels) {
 
 void DrawHorizontalScalebar(scalebar *sbar) {
   // TODO: pass the colorbar in as well
-    DrawHorizontalColorbars();
-    DrawHorizontalColorbarRegLabelsTicks(&sbar->ticks);
-    DrawHorizontalColorbarRegLabelsTopLabels(&sbar->labels);
+  DrawHorizontalColorbars();
+  for(int i = 0; i < sbar->n_legends; i++) {
+    scalebar_legend *sbl = &sbar->legends[i];
+    DrawHorizontalColorbarRegLabelsTicks(&sbl->ticks);
+    DrawHorizontalColorbarRegLabelsTopLabels(&sbl->labels);
+  }
 }
