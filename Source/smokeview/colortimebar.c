@@ -1506,7 +1506,6 @@ void CreateScalebar(scalebar *sbar) {
 void ClearScalebar( scalebar *sbar) {
   FREEMEMORY(sbar->legends);
   sbar->n_legends=0;
-
 }
 
 // Turns scalebar_def into scalebar

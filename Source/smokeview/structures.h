@@ -368,4 +368,9 @@ typedef struct _scenedata {
   float eyedist;
 } scenedata;
 #endif
+
+typedef struct _showstatus {
+  int slcf;
+  int bndf;
+} showstatus;
 #endif

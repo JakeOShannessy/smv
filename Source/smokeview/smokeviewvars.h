@@ -1642,6 +1642,14 @@ SVEXTERN smv_case global_scase = {0};
 #else
 SVEXTERN smv_case global_scase;
 #endif
+#ifdef INMAIN
+SVEXTERN showstatus global_showstatus = {
+  .slcf = -1,
+  .bndf = -1
+};
+#else
+SVEXTERN showstatus global_showstatus;
+#endif
 SVEXTERN meshdata SVDECL(*current_mesh,NULL);
 SVEXTERN meshdata SVDECL(*loaded_isomesh,NULL);
 SVEXTERN int SVDECL(mesh_center_index, 1);
