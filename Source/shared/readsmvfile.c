@@ -17,7 +17,6 @@
 #include <sys/stat.h>
 #include <pthread.h>
 
-#include "translate.h"
 #include "file_util.h"
 #include "datadefs.h"
 #include "readhvac.h"
@@ -58,10 +57,8 @@
 #define NO_SCAN 1
 
 parse_options parse_opts = {
-  .smoke3d_only = 0,
   .setup_only = 0,
   .fast_startup = 1,
-  .lookfor_compressed_files = 0,
   .handle_slice_files = 1
 };
 
@@ -1034,15 +1031,12 @@ void InitMesh(meshdata *meshi){
   meshi->offset[YYY] = 0.0;
   meshi->offset[ZZZ] = 0.0;
   meshi->ptype = NULL;
-  meshi->zipoffset = NULL, meshi->zipsize = NULL;
   meshi->xyzpatch_offset = NULL;
   meshi->xyzpatch_no_offset = NULL;
   meshi->xyzpatch_threshold = NULL;
   meshi->patchventcolors = NULL;
   meshi->cpatchval = NULL;
   meshi->cpatchval_iframe = NULL;
-  meshi->cpatchval_iframe_zlib = NULL;
-  meshi->cpatchval_zlib = NULL;
   meshi->patch_times = NULL;
   meshi->patch_times_map = NULL;
   meshi->patchval = NULL;
@@ -1235,7 +1229,7 @@ void ReadSMVDynamic(smv_case *scase, char *file){
       int n;
 
       do_pass2=1;
-      if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1)continue;
+      if(parse_opts.setup_only==1)continue;
       FGETS(buffer, 255, stream);
       for(n = 0; n<5; n++){
         if(ReadLabels(NULL, stream, NULL)==LABEL_ERR)break;
@@ -1470,7 +1464,7 @@ void ReadSMVDynamic(smv_case *scase, char *file){
       int len,blocknumber,blocktemp;
       char *bufferptr;
 
-      if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1)continue;
+      if(parse_opts.setup_only==1)continue;
       if(minmaxpl3d==1)do_pass3=1;
       nn_plot3d++;
       TrimBack(buffer);
@@ -2287,7 +2281,7 @@ int GetInpf(smv_case *scase, bufferstreamdata *stream_in){
 /// @param[inout] texti A pointer to the texture data
 /// @return 1 if there is a duplicate, 0 if there is no duplicate.
 
-int IsDupTexture(smv_case *scase, texturedata *texti) {
+int IsDupTexture(smv_case *scase, texturedata *texti){
   int dup_texture;
   int i, j;
 
@@ -2338,7 +2332,7 @@ int IsTerrainTexture(smv_case *scase, texturedata *texti){
 /// @return An offset into scase->smoke3dcoll.nsmoke3dtypes of the first
 /// matching smoke3dtype. Returns -1 if there are no matching props.
 
-int GetSmoke3DType(smv_case *scase, const char *label) {
+int GetSmoke3DType(smv_case *scase, const char *label){
   int i;
 
   if(scase->smoke3dcoll.smoke3dtypes != NULL){
@@ -2654,9 +2648,9 @@ void SetSurfaceIndex(smv_case *scase, blockagedata *bc){
 /* ------------------ SurfIdCompare ------------------------ */
 
 #ifdef __linux__
-int SurfIdCompare(const void *arg1, const void *arg2, void *surfinfo) {
+int SurfIdCompare(const void *arg1, const void *arg2, void *surfinfo){
 #else // assumed to be osx or windows
-int SurfIdCompare(void *surfinfo, const void *arg1, const void *arg2) {
+int SurfIdCompare(void *surfinfo, const void *arg1, const void *arg2){
 #endif
   int i = *(int *)arg1;
   int j = *(int *)arg2;
@@ -3000,7 +2994,7 @@ void MakeFileLists(smv_case *scase){
 /* ------------------ ParseISOFCount ------------------------ */
 
 void ParseISOFCount(smv_case *scase){
-  if(parse_opts.setup_only == 1 || parse_opts.smoke3d_only == 1)return;
+  if(parse_opts.setup_only == 1)return;
   scase->nisoinfo++;
 }
 
@@ -3019,7 +3013,7 @@ int ParseISOFProcess(smv_case *scase, bufferstreamdata *stream, char *buffer, in
 
   int ioffset, iiso, nn_iso, nisos_per_mesh;
 
-  if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1)return RETURN_CONTINUE;
+  if(parse_opts.setup_only==1)return RETURN_CONTINUE;
 
   iiso = *iiso_in;
   ioffset = *ioffset_in;
@@ -3184,7 +3178,7 @@ int ParseCHIDProcess(smv_case *scase, bufferstreamdata *stream, int option){
 /* ------------------ ParsePRT5Count ------------------------ */
 
 void ParsePRT5Count(smv_case *scase){
-  if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1)return;
+  if(parse_opts.setup_only==1)return;
   scase->npartinfo++;
 }
 
@@ -3199,7 +3193,7 @@ int ParsePRT5Process(smv_case *scase, bufferstreamdata *stream, char *buffer, in
 
   int nn_part, ipart, ioffset;
 
-  if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1)return RETURN_CONTINUE;
+  if(parse_opts.setup_only==1)return RETURN_CONTINUE;
 
   nn_part = *nn_part_in;
   ioffset = *ioffset_in;
@@ -3268,14 +3262,12 @@ int ParsePRT5Process(smv_case *scase, bufferstreamdata *stream, char *buffer, in
 
   // parti->hist_file can't be written to, then put it in a world writable temp directory
 
-  parti->compression_type = UNCOMPRESSED;
   if(FileExistsCaseDir(scase, parti->reg_file)==YES){
     parti->file = parti->reg_file;
   }
   else{
     parti->file = NULL;
   }
-  parti->compression_type = UNCOMPRESSED;
   parti->loaded = 0;
   parti->request_load = 0;
   parti->finalize = 0;
@@ -3341,7 +3333,7 @@ int ParsePRT5Process(smv_case *scase, bufferstreamdata *stream, char *buffer, in
 /* ------------------ ParseBNDFCount ------------------------ */
 
 int ParseBNDFCount(smv_case *scase){
-  if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1)return RETURN_CONTINUE;
+  if(parse_opts.setup_only==1)return RETURN_CONTINUE;
   scase->npatchinfo++;
   return RETURN_CONTINUE;
 }
@@ -3360,7 +3352,7 @@ int ParseBNDFProcess(smv_case *scase, bufferstreamdata *stream, char *buffer, in
   patchdata *patchgeom;
   char *bufferptr;
 
-  if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1)return RETURN_CONTINUE;
+  if(parse_opts.setup_only==1)return RETURN_CONTINUE;
 
   nn_patch = *nn_patch_in;
   ioffset = *ioffset_in;
@@ -3477,22 +3469,10 @@ int ParseBNDFProcess(smv_case *scase, bufferstreamdata *stream, char *buffer, in
   strcat(patchi->bound_file, ".bnd");
   patchi->have_bound_file = NO;
 
-  NewMemory((void **)&patchi->comp_file, (unsigned int)(len + 4 + 1));
-  STRCPY(patchi->comp_file, bufferptr);
-  STRCAT(patchi->comp_file, ".svz");
-
   NewMemory((void **)&patchi->size_file, (unsigned int)(len+4+1));
   STRCPY(patchi->size_file, bufferptr);
-  //      STRCAT(patchi->size_file,".szz"); when we actully use file check both .sz and .szz extensions
 
-  if(parse_opts.lookfor_compressed_files==1&&FileExistsCaseDir(scase, patchi->comp_file) == YES){
-    patchi->compression_type = COMPRESSED_ZLIB;
-    patchi->file             = patchi->comp_file;
-  }
-  else{
-    patchi->compression_type = UNCOMPRESSED;
-    patchi->file             = patchi->reg_file;
-  }
+  patchi->file             = patchi->reg_file;
   patchi->geominfo = NULL;
   if(patchi->structured==NO){
     int igeom;
@@ -3547,11 +3527,8 @@ int ParseBNDFProcess(smv_case *scase, bufferstreamdata *stream, char *buffer, in
   patchi->geom_vals = NULL;
   patchi->geom_ivals = NULL;
   patchi->geom_nvals = 0;
-  patchi->cvals_offsets = NULL;
-  patchi->cvals_sizes = NULL;
   patchi->cbuffer = NULL;
   patchi->cbuffer_size = 0;
-  patchi->is_compressed = 0;
   patchi->blocknumber = blocknumber;
   patchi->seq_id = nn_patch;
   patchi->autoload = 0;
@@ -3576,13 +3553,15 @@ int ParseBNDFProcess(smv_case *scase, bufferstreamdata *stream, char *buffer, in
     else if(patchi->structured==NO){
       char geomlabel[256];
 
-      strcpy(geomlabel, "(geometry)");
+      strcpy(geomlabel, "");
       if(patchi->filetype_label!=NULL){
         if(strcmp(patchi->filetype_label, "EXIMBND_FACES")==0){
+          strcpy(geomlabel, "(geometry)");
           strcat(geomlabel, " - EXIM faces");
           strcpy(geomlabel2, " - EXIM faces");
         }
-        if(strcmp(patchi->filetype_label, "CUT_CELLS")==0){
+        else if(strcmp(patchi->filetype_label, "CUT_CELLS")==0){
+          strcpy(geomlabel, "(geometry)");
           strcat(geomlabel, " - Cut cell faces");
           strcpy(geomlabel2, " - Cut cell faces");
         }
@@ -3618,14 +3597,13 @@ void ParseSMOKE3DCount(smv_case *scase){
 
 int ParseSMOKE3DProcess(smv_case *scase, bufferstreamdata *stream, char *buffer, int *nn_smoke3d_in, int *ioffset_in, int *ismoke3dcount_in, int *ismoke3d_in){
   size_t len;
-  size_t lenbuffer;
   int filetype = C_GENERATED;
   int blocknumber;
   char buffer2[256];
   char *bufferptr;
   float extinct = -1.0;
   float alpha_factor = 1.0;
-
+  int version = 1;
   int nn_smoke3d, ioffset, ismoke3dcount, ismoke3d;
 
   if(parse_opts.setup_only==1)return RETURN_CONTINUE;
@@ -3637,6 +3615,10 @@ int ParseSMOKE3DProcess(smv_case *scase, bufferstreamdata *stream, char *buffer,
 
   if(Match(buffer, "SMOKF3D")==1){
     filetype = FORTRAN_GENERATED;
+  }
+  if(Match(buffer, "SMOKH3D")==1){
+    filetype = FORTRAN_GENERATED;
+    version = 2;
   }
 
   nn_smoke3d++;
@@ -3663,7 +3645,6 @@ int ParseSMOKE3DProcess(smv_case *scase, bufferstreamdata *stream, char *buffer,
   }
   bufferptr = TrimFrontBack(buffer);
   len = strlen(buffer);
-  lenbuffer = len;
   {
     smoke3ddata *smoke3di;
     int i;
@@ -3684,6 +3665,7 @@ int ParseSMOKE3DProcess(smv_case *scase, bufferstreamdata *stream, char *buffer,
       smoke3di->alphas_smokedir[i] = smoke3di->alphas_smokebuffer + 256*i;
       smoke3di->alphas_firedir[i]  = smoke3di->alphas_firebuffer  + 256*i;
     }
+    smoke3di->version = version;
     smoke3di->ntimes = 0;
     smoke3di->ntimes_old = 0;
     smoke3di->filetype = filetype;
@@ -3691,7 +3673,6 @@ int ParseSMOKE3DProcess(smv_case *scase, bufferstreamdata *stream, char *buffer,
     smoke3di->soot_loaded = 0;
     smoke3di->seq_id = nn_smoke3d;
     smoke3di->autoload = 0;
-    smoke3di->compression_type = COMPRESSED_UNKNOWN;
     smoke3di->file = NULL;
     smoke3di->smokeframe_in = NULL;
     smoke3di->smokeframe_comp_list = NULL;
@@ -3724,19 +3705,7 @@ int ParseSMOKE3DProcess(smv_case *scase, bufferstreamdata *stream, char *buffer,
     STRCPY(buffer2, bufferptr);
     STRCAT(buffer2, ".svz");
 
-    len = lenbuffer+4;
-    smoke3di->comp_file = SMOKE3DBUFFER(len + 1);
-    STRCPY(smoke3di->comp_file, buffer2);
-
-    if(FileExistsCaseDir(scase, smoke3di->comp_file) == YES){
-      smoke3di->file = smoke3di->comp_file;
-      smoke3di->is_zlib = 1;
-      smoke3di->compression_type = COMPRESSED_ZLIB;
-    }
-    else{
-      smoke3di->file = smoke3di->reg_file;
-      smoke3di->compression_type = COMPRESSED_RLE;
-    }
+    smoke3di->file = smoke3di->reg_file;
 #ifdef pp_SMOKE3D_FORCE
     if(strcmp(smoke3di->file, "dummy.xyz") == 0){
       smoke3di->dummy = 1;
@@ -3796,7 +3765,7 @@ int ParseSMOKE3DProcess(smv_case *scase, bufferstreamdata *stream, char *buffer,
 /* ------------------ ParseSLCFCount ------------------------ */
 
 int ParseSLCFCount(smv_case *scase, int option, bufferstreamdata *stream, char *buffer, int *nslicefiles_in){
-  if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1||parse_opts.handle_slice_files==0)return RETURN_CONTINUE;
+  if(parse_opts.setup_only==1||parse_opts.handle_slice_files==0)return RETURN_CONTINUE;
   if(option==SCAN){
     for(;;){
       if(FGETS(buffer, 255, stream)==NULL){
@@ -3851,13 +3820,12 @@ int ParseSLCFProcess(smv_case *scase, int option, bufferstreamdata *stream, char
   int slicegeom = 0;
   int slcf_index = 0;
   char *char_slcf_index;
-  int has_reg, compression_type;
+  int has_reg;
   int ii1 = -1, ii2 = -1, jj1 = -1, jj2 = -1, kk1 = -1, kk2 = -1;
   int blocknumber;
   slicedata *sd;
   size_t len;
   int read_slice_header = 0;
-  char zlib_file[255], rle_file[255];
   int cell_center_flag = -1;
   int fds_dir = -1;
 
@@ -3865,7 +3833,7 @@ int ParseSLCFProcess(smv_case *scase, int option, bufferstreamdata *stream, char
   int nslicefiles, nn_slice;
   slicedata *sliceinfo_copy;
 
-  if(parse_opts.setup_only==1||parse_opts.smoke3d_only==1||parse_opts.handle_slice_files==0)return RETURN_CONTINUE;
+  if(parse_opts.setup_only==1||parse_opts.handle_slice_files==0)return RETURN_CONTINUE;
   if(option==SCAN){
     for(;;){
       if(FGETS(buffer, 255, stream)==NULL){
@@ -3994,7 +3962,6 @@ int ParseSLCFProcess(smv_case *scase, int option, bufferstreamdata *stream, char
   if(slicegeom==1&&cell_center_flag==1)sd->cell_center = 1;
  // sd->file_size = 0;
   sd->reg_file = NULL;
-  sd->comp_file = NULL;
   sd->slicelabel = NULL;
   sd->cell_center_edge = 0;
   sd->file_size = 0;
@@ -4020,19 +3987,9 @@ int ParseSLCFProcess(smv_case *scase, int option, bufferstreamdata *stream, char
   }
 #endif
 
-  strcpy(zlib_file, bufferptr);
-  strcat(zlib_file, ".svz");
-  strcpy(rle_file, bufferptr);
-  strcat(rle_file, ".rle");
-
   has_reg = NO;
-  compression_type = UNCOMPRESSED;
-  if(parse_opts.lookfor_compressed_files==1){
-    if(FileExistsCaseDir(scase, rle_file)==YES)compression_type  = COMPRESSED_RLE;
-    if(FileExistsCaseDir(scase, zlib_file)==YES)compression_type = COMPRESSED_ZLIB;
-  }
-  if(compression_type==UNCOMPRESSED&&(parse_opts.fast_startup==1||FileExistsCaseDir(scase, bufferptr)==YES))has_reg = YES;
-  if(has_reg==NO&&compression_type==UNCOMPRESSED){
+  if(parse_opts.fast_startup==1||FileExistsCaseDir(scase, bufferptr)==YES)has_reg = YES;
+  if(has_reg==NO){
     scase->slicecoll.nsliceinfo--;
 
     nslicefiles--;
@@ -4058,27 +4015,9 @@ int ParseSLCFProcess(smv_case *scase, int option, bufferstreamdata *stream, char
     return RETURN_CONTINUE;
   }
 
-  sd->reg_file  = SLICEBUFFER(len + 1);
-  sd->comp_file = SLICEBUFFER(len + 4 + 1);
+  sd->reg_file = SLICEBUFFER(len + 1);
   STRCPY(sd->reg_file, bufferptr);
-
-  sd->compression_type = compression_type;
-  switch(compression_type){
-  case UNCOMPRESSED:
-    sd->file = sd->reg_file;
-    break;
-  case COMPRESSED_ZLIB:
-    STRCPY(sd->comp_file, zlib_file);
-    sd->file = sd->comp_file;
-    break;
-  case COMPRESSED_RLE:
-    STRCPY(sd->comp_file, rle_file);
-    sd->file = sd->comp_file;
-    break;
-  default:
-    assert(FFALSE);
-    break;
-  }
+  sd->file = sd->reg_file;
 
   // read in geometry file name
 
@@ -4191,9 +4130,6 @@ int ParseSLCFProcess(smv_case *scase, int option, bufferstreamdata *stream, char
   sd->loading = 0;
   sd->hist_update = 0;
   sd->qslicedata = NULL;
-  sd->compindex = NULL;
-  sd->slicecomplevel = NULL;
-  sd->qslicedata_compressed = NULL;
   if(sd->is1!=sd->is2&&sd->js1!=sd->js2&&sd->ks1!=sd->ks2){
     sd->slice3d = 1;
   }
@@ -4269,7 +4205,6 @@ void FreeSliceData(smv_case *scase){
       sd = scase->slicecoll.sliceinfo+i;
       FreeLabels(&scase->slicecoll.sliceinfo[i].label);
       FREEMEMORY(sd->reg_file);
-      FREEMEMORY(sd->comp_file);
       FREEMEMORY(sd->size_file);
     }
     FREEMEMORY(scase->sliceorderindex);
@@ -4601,7 +4536,6 @@ int ReadSMV_Init(smv_case *scase){
   }
   FREEMEMORY(scase->terraininfo);
   scase->nterraininfo=0;
-  scase->niso_compressed=0;
   if(scase->sphereinfo==NULL){
     NewMemory((void **)&scase->sphereinfo,sizeof(spherepoints));
     InitSpherePoints(scase->sphereinfo,14);
@@ -4751,7 +4685,6 @@ int ReadSMV_Init(smv_case *scase){
       for(i=0; i<scase->smoke3dcoll.nsmoke3dinfo; i++){
         smoke3di = scase->smoke3dcoll.smoke3dinfo + i;
         FreeSmoke3D(scase, smoke3di);
-        FREEMEMORY(smoke3di->comp_file);
         FREEMEMORY(smoke3di->reg_file);
       }
       FREEMEMORY(scase->smoke3dcoll.smoke3dinfo);
@@ -4779,7 +4712,6 @@ int ReadSMV_Init(smv_case *scase){
       patchi = scase->patchinfo + i;
       FreeLabels(&patchi->label);
       FREEMEMORY(patchi->reg_file);
-      FREEMEMORY(patchi->comp_file);
       FREEMEMORY(patchi->size_file);
     }
     FREEMEMORY(scase->patchinfo);
@@ -4848,9 +4780,10 @@ int HaveSmoke3D(bufferstreamdata *stream){
     TrimBack(buffer);
     if(strncmp(buffer, " ", 1) == 0 || buffer[0] == 0)continue;
     if(
-      MatchSMV(buffer,"SMOKE3D") == 1 || 
-      MatchSMV(buffer,"SMOKF3D") == 1 || 
-      MatchSMV(buffer, "SMOKG3D") == 1
+      MatchSMV(buffer, "SMOKE3D") == 1 || 
+      MatchSMV(buffer, "SMOKF3D") == 1 || 
+      MatchSMV(buffer, "SMOKG3D") == 1 ||
+      MatchSMV(buffer, "SMOKH3D") == 1
       ){
       rewind_buffer(stream->fileinfo);
       return 1;
@@ -5057,10 +4990,6 @@ int ReadSMV_Parse(smv_case *scase, bufferstreamdata *stream){
     }
     if(MatchSMV(buffer,"PROP") == 1){
       scase->propcoll.npropinfo++;
-      continue;
-    }
-    if(MatchSMV(buffer,"SMOKEDIFF") == 1){
-      scase->smokediff=1;
       continue;
     }
     if(MatchSMV(buffer,"ALBEDO") == 1){
@@ -5353,7 +5282,8 @@ int ReadSMV_Parse(smv_case *scase, bufferstreamdata *stream){
     if(
       MatchSMV(buffer, "SMOKE3D") == 1  ||
       MatchSMV(buffer, "SMOKF3D") == 1  ||
-      MatchSMV(buffer, "SMOKG3D") == 1){
+      MatchSMV(buffer, "SMOKG3D") == 1  ||
+      MatchSMV(buffer, "SMOKH3D") == 1){
       ParseSMOKE3DCount(scase);
       continue;
     }
@@ -5582,7 +5512,6 @@ int ReadSMV_Parse(smv_case *scase, bufferstreamdata *stream){
 
       patchi = scase->patchinfo + i;
       patchi->reg_file=NULL;
-      patchi->comp_file=NULL;
       patchi->file=NULL;
       patchi->size_file=NULL;
     }
@@ -8571,7 +8500,8 @@ typedef struct {
     if(
       MatchSMV(buffer,"SMOKE3D") == 1 ||
       MatchSMV(buffer,"SMOKF3D") == 1 ||
-      MatchSMV(buffer, "SMOKG3D") == 1){
+      MatchSMV(buffer,"SMOKG3D") == 1 ||
+      MatchSMV(buffer,"SMOKH3D") == 1){
       int return_val;
 
       START_TIMER(SMOKE3D_timer);
@@ -8875,7 +8805,7 @@ typedef struct {
 /// allocated. This should be avoided and CreateScase/DestroyScase should be
 /// used instead.
 /// @param scase An uninitialized scase
-void InitScase(smv_case *scase) {
+void InitScase(smv_case *scase){
   // set all of the defaults that are non-zero
 
   assert(scase->smoke3dcoll.nsmoke3dinfo == 0);
@@ -8976,7 +8906,7 @@ void InitScase(smv_case *scase) {
 
 /// @brief Create and initalize and a smokeview case (smv_case).
 /// @return An initialized smv_case.
-smv_case *CreateScase() {
+smv_case *CreateScase(void){
   smv_case *scase;
   NewMemory((void **)&scase, sizeof(smv_case));
   memset(scase, 0, sizeof(smv_case));
@@ -8988,7 +8918,7 @@ smv_case *CreateScase() {
 
 /// @brief Cleanup and free the memory of an smv_case.
 /// @param scase An smv_case created with CreateScase.
-void DestroyScase(smv_case *scase) {
+void DestroyScase(smv_case *scase){
   FreeObjectCollection(&scase->objectscoll);
   FreeCADGeomCollection(&scase->cadgeomcoll);
   FreeLabelsCollection(&scase->labelscoll);

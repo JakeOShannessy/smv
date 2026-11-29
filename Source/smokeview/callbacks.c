@@ -371,7 +371,6 @@ void MouseEditBlockage(int x, int y){
     highlight_mesh=sd->mesh;
     meshi = global_scase.meshescoll.meshinfo + highlight_mesh;
     UpdateCurrentMesh(meshi);
-    bchighlight_old=bchighlight;
     bchighlight = meshi->blockageinfoptrs[highlight_block];
     for(i=0; i<6; i++){
       surface_indices[i]=global_scase.surfcoll.inv_sorted_surfidlist[bchighlight->surf_index[i]];
@@ -394,21 +393,6 @@ void MouseEditBlockage(int x, int y){
       case DOWN_Z:
       case UP_Z:
         xyz_dir=ZDIR;
-        break;
-      default:
-        assert(FFALSE);
-        break;
-    }
-    switch(sd->dir){
-      case DOWN_X:
-      case DOWN_Y:
-      case DOWN_Z:
-        which_face=0;
-        break;
-      case UP_X:
-      case UP_Y:
-      case UP_Z:
-        which_face=1;
         break;
       default:
         assert(FFALSE);
@@ -1060,7 +1044,6 @@ void MouseCBWorker(int button, int state, int xm, int ym){
     GLUIUpdateTranslate();
     timebar_drag=0;
     colorbar_drag=0;
-    colorbar_splitdrag=0;
     GLUTSETCURSOR(GLUT_CURSOR_LEFT_ARROW);
     GLUIUpdateTrainerMoves();
     GLUTPOSTREDISPLAY;
@@ -1077,8 +1060,6 @@ void MouseCBWorker(int button, int state, int xm, int ym){
       gslice_xyz0[0]=gslice_xyz[0];
       gslice_xyz0[1]=gslice_xyz[1];
       gslice_xyz0[2]=gslice_xyz[2];
-      gslice_normal_azelev0[0]=gslice_normal_azelev[0];
-      gslice_normal_azelev0[1]=gslice_normal_azelev[1];
       move_gslice=1;
       show_gslice_normal_keyboard=1;
     }
@@ -1467,8 +1448,6 @@ void MouseDragCB(int xm, int ym){
   }
 #endif
 
-  in_external=0;
-
   if(colorbar_drag==1&&(showtime==1 || showplot3d==1)){
     ColorbarDrag(xm,ym);
     GLUTPOSTREDISPLAY;
@@ -1504,7 +1483,6 @@ void MouseDragCB(int xm, int ym){
 /* ------------------ KeyboardUpCB ------------------------ */
 
 void KeyboardUpCB(unsigned char key, int x, int y){
-  resetclock=1;
   alt_ctrl_key_state = KEY_NONE;
 }
 
@@ -3144,7 +3122,9 @@ void HandleIso(void){
 /* ------------------ SpecialKeyboardUpCB ------------------------ */
 
 void SpecialKeyboardUpCB(int key, int x, int y){
-  resetclock=1;
+  (void)key;
+  (void)x;
+  (void)y;
 }
 
 /* ------------------ SpecialKeyboardCB ------------------------ */
@@ -3191,26 +3171,26 @@ float SetClipVal(int flag){
 
   for(i = 0; i<global_scase.meshescoll.nmeshes; i++){
     meshdata *meshi;
-    float *xplt, *yplt, *zplt;
+    float *xplt_fds, *yplt_fds, *zplt_fds;
     int plotx, ploty, plotz;
 
     meshi = global_scase.meshescoll.meshinfo+i;
 
     switch(flag){
       case 0:
-        xplt = meshi->xplt_fds;
+        xplt_fds = meshi->xplt_fds;
         plotx = meshi->iplotx_all[iplotx_all];
-        if(plotx>=0)return xplt[plotx];
+        if(plotx>=0)return xplt_fds[plotx];
         break;
       case 1:
-        yplt = meshi->yplt_fds;
+        yplt_fds = meshi->yplt_fds;
         ploty = meshi->iploty_all[iploty_all];
-        if(ploty>=0)return yplt[ploty];
+        if(ploty>=0)return yplt_fds[ploty];
         break;
       case 2:
-        zplt = meshi->zplt_fds;
+        zplt_fds = meshi->zplt_fds;
         plotz = meshi->iplotz_all[iplotz_all];
-        if(plotz>=0)return zplt[plotz];
+        if(plotz>=0)return zplt_fds[plotz];
         break;
       default:
         assert(FFALSE);
@@ -3580,8 +3560,6 @@ void UpdateFrame(float thisinterval, int *changetime, int *redisplay){
     cpuframe++;
     if(cpuframe>=20)cpuframe=0;
 
-    last_frame_count=frame_count;
-    frame_count=1;
     lasttime = thistime;
     if(nglobal_times>0){
       *changetime=1;
@@ -3664,7 +3642,6 @@ void IdleCB(void){
   thistime     = glutGet(GLUT_ELAPSED_TIME);
   AFTERGLUT;
   thisinterval = thistime - lasttime;
-  frame_count++;
 
   /* increment frame counter if the proper amount of time has passed
      or if we are rendering images or stepping by hand */
@@ -3752,10 +3729,6 @@ void ResetGLTime(void){
   if(showtime!=1)return;
   reset_frame=iglobal_times;
   START_TIMER(reset_time);
-  if(global_times!=NULL&&nglobal_times>0){
-    start_frametime=global_times[0];
-    stop_frametime=global_times[nglobal_times-1];
-  }
 }
 
 /* ------------------ UpdatePlot3dTitle ------------------------ */
@@ -4074,38 +4047,6 @@ void DoScript(void){
   }
 }
 
-/* ------------------ DoScriptHtml ------------------------ */
-
-void DoScriptHtml(void){
-  int i;
-  int error_code;
-
-  error_code = CompileScript(default_script->file);
-  switch(error_code){
-  case 0:
-    StartScript();
-    break;
-  case 1:
-    fprintf(stderr, "*** Error: unable to open script file");
-    if(default_script->file != NULL)fprintf(stderr, ": %s", default_script->file);
-    fprintf(stderr, "\n");
-  case 2:
-    break;
-  default:
-    assert(FFALSE);
-    break;
-  }
-  for(i=0; i<nscriptinfo; i++){
-    scriptdata *scripti;
-
-    scripti = scriptinfo + i;
-    if(scripti->need_graphics==1){
-      printf("***warning: script command, %s, requires graphics\n", scripti->command_label);
-      continue;
-    }
-    RunScriptCommand(scripti);
-  }
-}
 
 /* ------------------ IdleDisplay ------------------------ */
 
@@ -4248,7 +4189,13 @@ void DoNonStereo(void){
 
 void DisplayCB(void){
   SNIFF_ERRORS("DisplayDB: start");
-  DoScript();
+  // force scene display before running a script
+  if(runscript_firsttime == 1){
+    runscript_firsttime = 0;
+  }
+  else{
+    DoScript();
+  }
   UpdateDisplay();
   glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
   if(stereotype==STEREO_NONE){

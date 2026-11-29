@@ -11,8 +11,8 @@ export COMPILER2=$INTEL_ICPP
 PLATFORM=""
 GLTYPE=COCOA
 GLUT=glut
-FOREC_g=
-FOREC_i=
+FORCE_g=
+FORCE_i=
 target=all
 while getopts 'CfgGhiILl:t:TX' OPTION
 do
@@ -89,6 +89,10 @@ if [ "`uname`" == "Darwin" ]; then
   if [ "$LOWRES" != "" ]; then
     PLATFORM="$PLATFORM -D pp_OSX_LOWRES"
   fi
+fi
+if [ "$COMPILER" = "clang" ] && [ -n "$SMV_LIB_ARCH" ]; then
+  COMPILER="clang -arch $SMV_LIB_ARCH"
+  COMPILER2="clang++ -arch $SMV_LIB_ARCH"
 fi
 export COMPILER
 export COMPILER2

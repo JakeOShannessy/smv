@@ -8,7 +8,6 @@
 
 #include "smokeviewvars.h"
 #include "glui_bounds.h"
-#include "compress.h"
 #include "IOscript.h"
 #include "getdata.h"
 
@@ -24,21 +23,14 @@
                ( valmin == valmax ? 0.0 : (patchvals[index]-valmin)/(valmax-valmin) ) : \
                (float)cpatchvals[index]/255 \
                )
-#define BOUNDCONVERT2(val, valmin, valmax) (patchi->compression_type==UNCOMPRESSED ? \
-               ( valmin == valmax ? 0.0 : (val-valmin)/(valmax-valmin) ) : \
-               (float)val/255 \
-               )
+#define BOUNDCONVERT2(val, valmin, valmax) ( ( valmin == valmax ? 0.0 : (val-valmin)/(valmax-valmin) ) )
 
 /* ------------------ OutputBoundaryData ------------------------ */
 
-#ifdef pp_BNDF_DEBUG
-void OutputBoundaryData(patchdata *patchi, int output_patch, int output_ipatch){
-#else
 void OutputBoundaryData(patchdata *patchi){
-#endif
   int iframe;
   float *vals;
-  float *xplt, *yplt, *zplt;
+  float *xplt_fds, *yplt_fds, *zplt_fds;
   FILE *csvstream=NULL;
   char *patchfile, csvfile[1024];
   meshdata *meshi;
@@ -55,9 +47,9 @@ void OutputBoundaryData(patchdata *patchi){
   fprintf(csvstream,"time interval:,%f,%f\n",patchout_tmin,patchout_tmax);
   fprintf(csvstream,"region:,%f,%f,%f,%f,%f,%f\n\n",patchout_xmin,patchout_xmax,patchout_ymin,patchout_ymax,patchout_zmin,patchout_zmax);
 
-  xplt = meshi->xplt_fds;
-  yplt = meshi->yplt_fds;
-  zplt = meshi->zplt_fds;
+  xplt_fds = meshi->xplt_fds;
+  yplt_fds = meshi->yplt_fds;
+  zplt_fds = meshi->zplt_fds;
 
   for(iframe=0; iframe<patchi->ntimes; iframe++){
     int ipatch;
@@ -85,21 +77,9 @@ void OutputBoundaryData(patchdata *patchi){
       k2 = pfi->ib[5];
       framesize = (i2 + 1 - i1) * (j2 + 1 - j1) * (k2 + 1 - k1);
       int skip = 0;
-#ifdef pp_BNDF_DEBUG
-      if(output_patch == 1 && output_ipatch != ipatch + 1){
-        vals += framesize;
-        continue;
-      }
-      if(output_patch == 0){
-        if(patchout_xmin<patchout_xmax &&              (patchout_xmax<xplt[i1]||patchout_xmin>xplt[i2]))skip = 1;
-        if(patchout_ymin<patchout_ymax && skip == 0 && (patchout_ymax<yplt[j1]||patchout_ymin>yplt[j2]))skip = 1;
-        if(patchout_zmin<patchout_zmax && skip == 0 && (patchout_zmax<zplt[k1]||patchout_zmin>zplt[k2]))skip = 1;
-      }
-#else
-      if(patchout_xmin<patchout_xmax              && (patchout_xmax<xplt[i1] || patchout_xmin>xplt[i2]))skip = 1;
-      if(patchout_ymin<patchout_ymax && skip == 0 && (patchout_ymax<yplt[j1] || patchout_ymin>yplt[j2]))skip = 1;
-      if(patchout_zmin<patchout_zmax && skip == 0 && (patchout_zmax<zplt[k1] || patchout_zmin>zplt[k2]))skip = 1;
-#endif
+      if(patchout_xmin<patchout_xmax              && (patchout_xmax<xplt_fds[i1] || patchout_xmin>xplt_fds[i2]))skip = 1;
+      if(patchout_ymin<patchout_ymax && skip == 0 && (patchout_ymax<yplt_fds[j1] || patchout_ymin>yplt_fds[j2]))skip = 1;
+      if(patchout_zmin<patchout_zmax && skip == 0 && (patchout_zmax<zplt_fds[k1] || patchout_zmin>zplt_fds[k2]))skip = 1;
       if(skip == 1){
         vals += framesize;
         continue;
@@ -110,39 +90,22 @@ void OutputBoundaryData(patchdata *patchi){
       jmax=j2;
       kmin=k1;
       kmax=k2;
-#ifdef pp_BNDF_DEBUG
-      if(output_patch == 0){
-        for(i=i1; i<i2; i++){
-          if(xplt[i]<=patchout_xmin&&patchout_xmin<=xplt[i+1])imin=i;
-          if(xplt[i]<=patchout_xmax&&patchout_xmax<=xplt[i+1])imax=i;
-        }
-        for(j=j1; j<j2; j++){
-          if(yplt[j]<=patchout_ymin&&patchout_ymin<=yplt[j+1])jmin=j;
-          if(yplt[j]<=patchout_ymax&&patchout_ymax<=yplt[j+1])jmax=j;
-        }
-        for(k=k1; k<k2; k++){
-          if(zplt[k]<=patchout_zmin&&patchout_zmin<=zplt[k+1])kmin=k;
-          if(zplt[k]<=patchout_zmax&&patchout_zmax<=zplt[k+1])kmax=k;
-        }
-      }
-#else
       for(i=i1; i<i2; i++){
-        if(xplt[i]<=patchout_xmin&&patchout_xmin<=xplt[i+1])imin=i;
-        if(xplt[i]<=patchout_xmax&&patchout_xmax<=xplt[i+1])imax=i;
+        if(xplt_fds[i]<=patchout_xmin&&patchout_xmin<=xplt_fds[i+1])imin=i;
+        if(xplt_fds[i]<=patchout_xmax&&patchout_xmax<=xplt_fds[i+1])imax=i;
       }
       for(j=j1; j<j2; j++){
-        if(yplt[j]<=patchout_ymin&&patchout_ymin<=yplt[j+1])jmin=j;
-        if(yplt[j]<=patchout_ymax&&patchout_ymax<=yplt[j+1])jmax=j;
+        if(yplt_fds[j]<=patchout_ymin&&patchout_ymin<=yplt_fds[j+1])jmin=j;
+        if(yplt_fds[j]<=patchout_ymax&&patchout_ymax<=yplt_fds[j+1])jmax=j;
       }
       for(k=k1; k<k2; k++){
-        if(zplt[k]<=patchout_zmin&&patchout_zmin<=zplt[k+1])kmin=k;
-        if(zplt[k]<=patchout_zmax&&patchout_zmax<=zplt[k+1])kmax=k;
+        if(zplt_fds[k]<=patchout_zmin&&patchout_zmin<=zplt_fds[k+1])kmin=k;
+        if(zplt_fds[k]<=patchout_zmax&&patchout_zmax<=zplt_fds[k+1])kmax=k;
       }
-#endif
 
       fprintf(csvstream,"\ntime:,%f,patch %i, of, %i\n",pt,ipatch+1,patchi->npatches);
       fprintf(csvstream,"region:,%i,%i,%i,%i,%i,%i\n",i1,i2,j1,j2,k1,k2);
-      fprintf(csvstream,",%f,%f,%f,%f,%f,%f\n\n",xplt[i1],xplt[i2],yplt[j1],yplt[j2],zplt[k1],zplt[k2]);
+      fprintf(csvstream,",%f,%f,%f,%f,%f,%f\n\n",xplt_fds[i1],xplt_fds[i2],yplt_fds[j1],yplt_fds[j2],zplt_fds[k1],zplt_fds[k2]);
       if(i1==i2){
         for(k=k1; k<=k2; k++){
           int out;
@@ -150,12 +113,12 @@ void OutputBoundaryData(patchdata *patchi){
           if(k==k1){
             fprintf(csvstream,"Z\\Y,");
             for(j=jmin; j<=jmax; j++){
-              fprintf(csvstream,"%f,",yplt[j]);
+              fprintf(csvstream,"%f,",yplt_fds[j]);
             }
             fprintf(csvstream,"\n");
           }
           if(k>=kmin&&k<=kmax){
-            fprintf(csvstream,"%f,",zplt[k]);
+            fprintf(csvstream,"%f,",zplt_fds[k]);
           }
 
           out=0;
@@ -176,12 +139,12 @@ void OutputBoundaryData(patchdata *patchi){
           if(k==k1){
             fprintf(csvstream,"Z\\X,");
             for(i=imin; i<=imax; i++){
-              fprintf(csvstream,"%f,",xplt[i]);
+              fprintf(csvstream,"%f,",xplt_fds[i]);
             }
             fprintf(csvstream,"\n");
           }
           if(k>=kmin&&k<=kmax){
-            fprintf(csvstream,"%f,",zplt[k]);
+            fprintf(csvstream,"%f,",zplt_fds[k]);
           }
 
           out=0;
@@ -202,12 +165,12 @@ void OutputBoundaryData(patchdata *patchi){
           if(j==j1){
             fprintf(csvstream,"Y\\X,");
             for(i=imin; i<=imax; i++){
-              fprintf(csvstream,"%f,",xplt[i]);
+              fprintf(csvstream,"%f,",xplt_fds[i]);
             }
             fprintf(csvstream,"\n");
           }
           if(j>=jmin&&j<=jmax){
-            fprintf(csvstream,"%f,",yplt[j]);
+            fprintf(csvstream,"%f,",yplt_fds[j]);
           }
 
           out=0;
@@ -315,17 +278,7 @@ void DrawOnlyThreshold(const meshdata *meshi){
 
   patch_times = meshi->patch_times;
   xyzpatch = meshi->xyzpatch_threshold;
-  patchi = global_scase.patchinfo+meshi->patchfilenum;
-  switch(patchi->compression_type){
-  case UNCOMPRESSED:
-    assert(meshi->cpatchval_iframe!=NULL);
-    break;
-  case COMPRESSED_ZLIB:
-    assert(meshi->cpatchval_iframe_zlib!=NULL);
-    break;
-  default:
-    assert(FFALSE);
-  }
+  assert(meshi->cpatchval_iframe!=NULL);
   patchi = global_scase.patchinfo+meshi->patchfilenum;
 
   if(patch_times[0]>GetTime()||patchi->display==0)return;
@@ -577,289 +530,6 @@ void DrawOnlyThreshold(const meshdata *meshi){
   glEnd();
 }
 
-/* ------------------ GetBoundaryDataZlib ------------------------ */
-
-void GetBoundaryDataZlib(patchdata *patchi, unsigned char *data, int ndata,
-  float *local_times, unsigned int *zipoffset, unsigned int *zipsize, int ntimes_local){
-  FILE_m *stream;
-  float local_time;
-  unsigned int compressed_size;
-  int npatches;
-  int version;
-  int return_code;
-  int i;
-  int local_skip;
-  unsigned char *datacopy;
-  unsigned int offset;
-  int local_count;
-  float time_max;
-
-  // endian
-  // completion (0/1)
-  // fileversion (compressed format)
-  // version  (bndf version)
-  // global min max (used to perform conversion)
-  // local min max  (min max found for this file)
-  // npatch
-  // i1,i2,j1,j2,k1,k2,idir,dummy,dummy (npatch times)
-  // time
-  // compressed size of frame
-  // compressed buffer
-
-  stream = fopen_m((char *)patchi->file, "rb");
-  if(stream==NULL)return;
-
-  fseek_m(stream, 12, SEEK_CUR);
-  fread_m(&version, 4, 1, stream);
-  fseek_m(stream, 16, SEEK_CUR);
-  fread_m(&npatches, 4, 1, stream);
-  if(version==0){
-    local_skip = 6*npatches*4;
-  }
-  else{
-    local_skip = 9*npatches*4;
-  }
-  return_code = fseek_m(stream, local_skip, SEEK_CUR);
-  if(return_code!=0){
-    fclose_m(stream);
-    return;
-  }
-  datacopy = data;
-  offset = 0;
-  local_count = -1;
-  i = -1;
-  time_max = -1000000.0;
-  CheckMemory;
-  for(;;){
-    int skip_frame;
-
-    if(fread_m(&local_time, 4, 1, stream)!=1)break;
-    skip_frame = 1;
-    if(local_time>time_max){
-      time_max = local_time;
-      skip_frame = 0;
-      local_count++;
-    }
-    if(fread_m(&compressed_size, 4, 1, stream) != 1)break;
-    if(skip_frame==0&&local_count%tload_step==0){
-      int count;
-
-      count = fread_m(datacopy, 1, compressed_size, stream);
-      if(count != compressed_size)break;
-    }
-    else{
-      if(fseek_m(stream, compressed_size, SEEK_CUR) != 0)break;
-    }
-
-    if(skip_frame==1||local_count%tload_step!=0)continue;
-    i++;
-    if(i>=ntimes_local)break;
-    assert(i<ntimes_local);
-    local_times[i] = local_time;
-    zipoffset[i] = offset;
-    zipsize[i] = compressed_size;
-    datacopy += compressed_size;
-    offset += compressed_size;
-  }
-  fclose_m(stream);
-}
-/* ------------------ GetBoundaryHeader ------------------------ */
-
-void GetBoundaryHeader(char *file, int *npatches, float *ppatchmin, float *ppatchmax){
-  FILE *stream;
-  float minmax[2];
-
-  stream = FOPEN(file, "rb");
-
-  if(stream==NULL)return;
-
-  // endian
-  // completion (0/1)
-  // fileversion (compressed format)
-  // version  (bndf version)
-  // global min max (used to perform conversion)
-  // local min max  (min max found for this file)
-  // npatch
-  // i1,i2,j1,j2,k1,k2,idir,dummy,dummy (npatch times)
-  // time
-  // compressed size of frame
-  // compressed buffer
-
-  FSEEK(stream, 16, SEEK_CUR);
-
-  fread(minmax, 4, 2, stream);
-  FSEEK(stream, 8, SEEK_CUR);
-  fread(npatches, 4, 1, stream);
-  *ppatchmin = minmax[0];
-  *ppatchmax = minmax[1];
-  fclose(stream);
-}
-
-/* ------------------ GetBoundaryHeader2 ------------------------ */
-
-void GetBoundaryHeader2(char *file, patchfacedata *patchfaceinfo, int nmeshes_arg){
-  int i;
-  int buffer[9];
-  FILE *stream;
-  int npatches;
-
-  // endian
-  // completion (0/1)
-  // fileversion (compressed format)
-  // version  (bndf version)
-  // global min max (used to perform conversion)
-  // local min max  (min max found for this file)
-  // npatch
-  // i1,i2,j1,j2,k1,k2,idir,dummy,dummy (npatch times)
-  // time
-  // compressed size of frame
-  // compressed buffer
-
-  stream = FOPEN(file, "rb");
-
-  if(stream==NULL)return;
-
-  FSEEK(stream, 12, SEEK_CUR);
-  int version;
-  fread(&version, 4, 1, stream);
-  FSEEK(stream, 16, SEEK_CUR);
-  fread(&npatches, 4, 1, stream);
-  for(i = 0; i<npatches; i++){
-    int obst_index, mesh_index;
-    patchfacedata *patchi;
-
-    patchi = patchfaceinfo + i;
-    buffer[6] = 0;
-    fread(buffer, 4, 9, stream);
-    memcpy(patchi->ib, buffer, 6*sizeof(int));
-    patchi->dir = buffer[6];
-    obst_index = buffer[7];
-    mesh_index = buffer[8] - 1;
-    patchi->obst_index = obst_index;
-    patchi->mesh_index = mesh_index;
-    patchi->meshinfo = NULL;
-    patchi->obst     = NULL;
-    if(mesh_index >= 0 && mesh_index < nmeshes_arg)patchi->meshinfo = global_scase.meshescoll.meshinfo + mesh_index;
-    if(patchi->meshinfo != NULL && obst_index>=1 && obst_index<= patchi->meshinfo->nbptrs)patchfaceinfo->obst = patchi->meshinfo->blockageinfoptrs[obst_index-1];
-  }
-  fclose(stream);
-}
-
-/* ------------------ GetBoundarySizeInfo ------------------------ */
-
-void GetBoundarySizeInfo(patchdata *patchi, int *nframes, int *buffersize){
-  FILE *streamsize;
-  FILE *stream;
-  int nf = 0, bsize = 0;
-  float local_time;
-  char buffer[255];
-  int full_size, compressed_size;
-  int npatches;
-  int buff[9];
-  int version;
-  int size;
-  size_t return_code;
-  int i;
-  char sizefile[1024];
-  int local_count;
-  float time_max;
-
-  // endian
-  // completion (0/1)
-  // fileversion (compressed format)
-  // version  (bndf version)
-  // global min max (used to perform conversion)
-  // local min max  (min max found for this file)
-  // npatch
-  // i1,i2,j1,j2,k1,k2,idir,dummy,dummy (npatch times)
-  // time
-  // compressed size of frame
-  // compressed buffer
-
-  strcpy(sizefile, patchi->size_file);
-  strcat(sizefile, ".szz");
-  streamsize = FOPEN_2DIR(sizefile, "r");
-  if(streamsize==NULL){
-    *nframes = 0;
-    *buffersize = 0;
-
-    strcpy(sizefile, patchi->size_file);
-    strcat(sizefile, ".sz");
-
-    stream = FOPEN(patchi->file, "rb");
-    if(stream==NULL){
-      if(streamsize!=NULL)fclose(streamsize);
-      return;
-    }
-
-    streamsize = FOPEN_2DIR(sizefile, "w");
-    if(streamsize==NULL){
-      fclose(stream);
-      return;
-    }
-
-    FSEEK(stream, 12, SEEK_CUR);
-    fread(&version, 4, 1, stream);
-    FSEEK(stream, 16, SEEK_CUR);
-    fread(&npatches, 4, 1, stream);
-    size = 0;
-    return_code = 0;
-    for(i = 0; i<npatches; i++){
-      if(version==0){
-        return_code = fread(buff, 4, 6, stream);
-      }
-      else{
-        return_code = fread(buff, 4, 9, stream);
-      }
-      if(return_code==0)break;
-      size += (buff[1]+1-buff[0])*(buff[3]+1-buff[2])*(buff[5]+1-buff[4]);
-    }
-    if(return_code==0){
-      fclose(stream);
-      fclose(streamsize);
-      return;
-    }
-    for(;;){
-      return_code = fread(&local_time, 4, 1, stream);
-      if(return_code==0)break;
-      return_code = fread(&compressed_size, 4, 1, stream);
-      if(return_code==0)break;
-      return_code = FSEEK(stream, compressed_size, SEEK_CUR);
-      if(return_code!=0)break;
-      fprintf(streamsize, "%f %i %i\n", local_time, size, compressed_size);
-    }
-    fclose(stream);
-    fclose(streamsize);
-    streamsize = FOPEN_2DIR(sizefile, "r");
-    if(streamsize==NULL)return;
-  }
-
-  local_count = -1;
-  time_max = -1000000.0;
-  for(;;){
-    int frame_skip;
-
-    if(fgets(buffer, 255, streamsize)==NULL)break;
-
-    sscanf(buffer, "%f %i %i", &local_time, &full_size, &compressed_size);
-    frame_skip = 1;
-    if(local_time>time_max){
-      time_max = local_time;
-      frame_skip = 0;
-    }
-    if(frame_skip==1)continue;
-
-    local_count++;
-    if(local_count%tload_step!=0)continue;
-
-    nf++;
-    bsize += compressed_size;
-  }
-  *nframes = nf;
-  *buffersize = bsize;
-  fclose(streamsize);
-}
-
 /* ------------------ ComputeLoadedPatchHist ------------------------ */
 
 void ComputeLoadedPatchHist(char *label, histogramdata **histptr, float *global_min, float *global_max){
@@ -918,26 +588,6 @@ void ComputeLoadedPatchHist(char *label, histogramdata **histptr, float *global_
       break;
     }
   }
-}
-
-/* ------------------ GetPatchNTimes ------------------------ */
-
-int GetPatchNTimes(char *file){
-  FILE *stream;
-
-  if(file == NULL) return 0;
-  stream = FOPEN(file, "r");
-  if(stream == NULL) return 0;
-
-  int count = 0;
-  char buffer[255];
-  for(;;){
-
-    if(fgets(buffer, 255, stream) == NULL) break;
-    count++;
-  }
-  fclose(stream);
-  return count;
 }
 
 // !  ------------------ GetPatchSizes1 ------------------------
@@ -1018,40 +668,6 @@ void GetPatchSizes2(FILE_m *stream, int npatch, int nmeshes_arg, int *npatchsize
 #endif
   return;
 }
-/* ------------------ DrawFace ------------------------ */
-
-void DrawFace(float *v11, float *v22, int dir){
-  float v12[3], v21[3];
-
-  memcpy(v12, v11, 3*sizeof(float));
-  memcpy(v21, v11, 3*sizeof(float));
-  switch(dir){
-  case 0:
-  case 1:
-    v12[1] = v22[1];
-    v21[2] = v22[2];
-    break;
-  case 2:
-  case 3:
-    v12[0] = v22[0];
-    v21[2] = v22[2];
-    break;
-  case 4:
-  case 5:
-    v12[0] = v22[0];
-    v21[1] = v22[1];
-    break;
-  default:
-    assert(FFALSE);
-    break;
-  }
-  glVertex3fv(v11); glVertex3fv(v12); glVertex3fv(v22);
-  glVertex3fv(v11); glVertex3fv(v22); glVertex3fv(v21);
-
-  glVertex3fv(v11); glVertex3fv(v22); glVertex3fv(v12);
-  glVertex3fv(v11); glVertex3fv(v21); glVertex3fv(v22);
-}
-
 /* ------------------ GetPatchData ------------------------ */
 
 void GetPatchData(int imesh, FILE_m *stream, int npatch, patchfacedata *patchfaceinfo,
@@ -1111,7 +727,7 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
   int headersize, framesize;
   int statfile;
   STRUCTSTAT statbuffer;
-  float *xplttemp,*yplttemp,*zplttemp;
+  float *xplt_smv,*yplt_smv,*zplt_smv;
   int blocknumber;
   patchdata *patchi;
   meshdata *meshi;
@@ -1122,7 +738,6 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
 
   int nn;
   int filenum;
-  int ncompressed_buffer;
   char *file;
   float read_time, total_time;
   FILE_m *stream = NULL;
@@ -1180,12 +795,8 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
     FREEMEMORY(meshi->xyzpatch_no_offset);
     FREEMEMORY(meshi->xyzpatch_threshold);
     FREEMEMORY(meshi->thresholdtime);
-    FREEMEMORY(meshi->zipoffset);
-    FREEMEMORY(meshi->zipsize);
     FREEMEMORY(meshi->patchventcolors);
     FREEMEMORY(meshi->cpatchval);
-    FREEMEMORY(meshi->cpatchval_zlib);
-    FREEMEMORY(meshi->cpatchval_iframe_zlib);
     FREEMEMORY(meshi->patchval);
     FREEMEMORY(meshi->patch_times);
     FREEMEMORY(meshi->patch_times_map);
@@ -1197,7 +808,6 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
       BlockageMenu(visBLOCKAsInput);
     }
     UpdateBoundaryType();
-    UpdateUnitDefs();
     patchi->npatches=0;
     UpdateTimes();
     patchi->ntimes_old=0;
@@ -1219,9 +829,9 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
   }
   patchi->extreme_max=0;
   patchi->extreme_min=0;
-  xplttemp=meshi->xplt_smv;
-  yplttemp=meshi->yplt_smv;
-  zplttemp=meshi->zplt_smv;
+  xplt_smv=meshi->xplt_smv;
+  yplt_smv=meshi->yplt_smv;
+  zplt_smv=meshi->zplt_smv;
   do_threshold=0;
 
   if(activate_threshold==1){
@@ -1233,7 +843,7 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
     }
   }
   CheckMemory;
-  if(patchi->compression_type==UNCOMPRESSED){
+  {
     unsigned char *buffer = NULL;
     int nbuffer = 0;
     GetPatchSizes1(&stream, file, buffer, nbuffer, &patchi->npatches, &headersize, &error);
@@ -1243,61 +853,26 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
       return 0;
     }
   }
-  else{
-    patchi->npatches=0;
-    GetBoundaryHeader(file,&patchi->npatches,&glui_patchmin,&glui_patchmax);
-  }
   CheckMemory;
   if(patchi->npatches>0){
     int abort = 0;
     if(NewResizeMemory(patchi->patchfaceinfo, sizeof(patchfacedata) * patchi->npatches) == 0)abort = 1;
     if(abort == 1){
       *errorcode = 1;
-      if(patchi->compression_type == UNCOMPRESSED){
-        fclose_m(stream);
-      }
+      fclose_m(stream);
       ReadBoundary(ifile, UNLOAD, &error);
       return 0;
     }
   }
 
-  if(patchi->compression_type==UNCOMPRESSED){
-    GetPatchSizes2(stream, patchi->npatches, global_scase.meshescoll.nmeshes, &meshi->npatchsize, patchi->patchfaceinfo, &headersize, &framesize);
+  GetPatchSizes2(stream, patchi->npatches, global_scase.meshescoll.nmeshes, &meshi->npatchsize, patchi->patchfaceinfo, &headersize, &framesize);
 
-    // loadpatchbysteps
-    //  0 - load entire uncompressed data set
-    //  1 - load compressed data set
-
-    loadpatchbysteps=UNCOMPRESSED_ALLFRAMES;
-    if(load_flag==LOAD||load_flag==RELOAD){
-      statfile=STAT(file,&statbuffer);
-      if(statfile==0&&framesize!=0){
-        patchi->ntimes_old = patchi->ntimes;
-        patchi->ntimes = (statbuffer.st_size-headersize)/framesize;
-      }
+  if(load_flag==LOAD||load_flag==RELOAD){
+    statfile=STAT(file,&statbuffer);
+    if(statfile==0&&framesize!=0){
+      patchi->ntimes_old = patchi->ntimes;
+      patchi->ntimes = (statbuffer.st_size-headersize)/framesize;
     }
-  }
-  else{
-    int nnsize=0;
-    int i;
-
-    GetBoundaryHeader2(file, patchi->patchfaceinfo, global_scase.meshescoll.nmeshes);
-    for(i=0; i<patchi->npatches; i++){
-      int ii1, ii2, jj1, jj2, kk1, kk2;
-      patchfacedata *pfi;
-
-      pfi = patchi->patchfaceinfo + i;
-
-      ii1 = pfi->ib[0];
-      ii2 = pfi->ib[1];
-      jj1 = pfi->ib[2];
-      jj2 = pfi->ib[3];
-      kk1 = pfi->ib[4];
-      kk2 = pfi->ib[5];
-      nnsize += (ii2+1-ii1)*(jj2+1-jj1)*(kk2+1-kk1);
-    }
-    meshi->npatchsize=nnsize;
-    loadpatchbysteps=COMPRESSED_ALLFRAMES;
   }
 
   if(meshi->npatchsize>0){
@@ -1310,9 +885,7 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
       *errorcode=1;
       patchi->loaded=0;
       patchi->display=0;
-      if(patchi->compression_type==UNCOMPRESSED){
-        fclose_m(stream);
-      }
+      fclose_m(stream);
       ReadBoundary(ifile,UNLOAD,&error);
       return 0;
     }
@@ -1448,15 +1021,15 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
             else{
               dy_factor=0.0;
             }
-            *xyzpatchcopy_offset++    = xplttemp[i1]+dxx2;
-            *xyzpatchcopy_offset++    = yplttemp[j];
-            *xyzpatchcopy_offset++    = zplttemp[k];
-            *xyzpatchcopy_no_offset++ = xplttemp[i1];
-            *xyzpatchcopy_no_offset++ = yplttemp[j];
-            *xyzpatchcopy_no_offset++ = zplttemp[k];
-            *xyzpatch_ignitecopy++    = xplttemp[i1]+dxx;
-            *xyzpatch_ignitecopy++    = yplttemp[j]+dy_factor;
-            *xyzpatch_ignitecopy++    = zplttemp[k]+dz_factor;
+            *xyzpatchcopy_offset++    = xplt_smv[i1]+dxx2;
+            *xyzpatchcopy_offset++    = yplt_smv[j];
+            *xyzpatchcopy_offset++    = zplt_smv[k];
+            *xyzpatchcopy_no_offset++ = xplt_smv[i1];
+            *xyzpatchcopy_no_offset++ = yplt_smv[j];
+            *xyzpatchcopy_no_offset++ = zplt_smv[k];
+            *xyzpatch_ignitecopy++    = xplt_smv[i1]+dxx;
+            *xyzpatch_ignitecopy++    = yplt_smv[j]+dy_factor;
+            *xyzpatch_ignitecopy++    = zplt_smv[k]+dz_factor;
           }
         }
       }
@@ -1485,15 +1058,15 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
             else{
               dy_factor=0.0;
             }
-            *xyzpatchcopy_offset++    = xplttemp[i1]+dxx2;
-            *xyzpatchcopy_offset++    = yplttemp[j];
-            *xyzpatchcopy_offset++    = zplttemp[k];
-            *xyzpatchcopy_no_offset++ = xplttemp[i1];
-            *xyzpatchcopy_no_offset++ = yplttemp[j];
-            *xyzpatchcopy_no_offset++ = zplttemp[k];
-            *xyzpatch_ignitecopy++    = xplttemp[i1]+dxx;
-            *xyzpatch_ignitecopy++    = yplttemp[j]+dy_factor;
-            *xyzpatch_ignitecopy++    = zplttemp[k]+dz_factor;
+            *xyzpatchcopy_offset++    = xplt_smv[i1]+dxx2;
+            *xyzpatchcopy_offset++    = yplt_smv[j];
+            *xyzpatchcopy_offset++    = zplt_smv[k];
+            *xyzpatchcopy_no_offset++ = xplt_smv[i1];
+            *xyzpatchcopy_no_offset++ = yplt_smv[j];
+            *xyzpatchcopy_no_offset++ = zplt_smv[k];
+            *xyzpatch_ignitecopy++    = xplt_smv[i1]+dxx;
+            *xyzpatch_ignitecopy++    = yplt_smv[j]+dy_factor;
+            *xyzpatch_ignitecopy++    = zplt_smv[k]+dz_factor;
           }
         }
       }
@@ -1540,15 +1113,15 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
             else{
               dx_factor = 0.0;
             }
-            *xyzpatchcopy_offset++    = xplttemp[i];
-            *xyzpatchcopy_offset++    = yplttemp[j1] + dyy2;
-            *xyzpatchcopy_offset++    = zplttemp[k];
-            *xyzpatchcopy_no_offset++ = xplttemp[i];
-            *xyzpatchcopy_no_offset++ = yplttemp[j1];
-            *xyzpatchcopy_no_offset++ = zplttemp[k];
-            *xyzpatch_ignitecopy++    = xplttemp[i] + dx_factor;
-            *xyzpatch_ignitecopy++    = yplttemp[j1] + dyy;
-            *xyzpatch_ignitecopy++    = zplttemp[k] + dz_factor;
+            *xyzpatchcopy_offset++    = xplt_smv[i];
+            *xyzpatchcopy_offset++    = yplt_smv[j1] + dyy2;
+            *xyzpatchcopy_offset++    = zplt_smv[k];
+            *xyzpatchcopy_no_offset++ = xplt_smv[i];
+            *xyzpatchcopy_no_offset++ = yplt_smv[j1];
+            *xyzpatchcopy_no_offset++ = zplt_smv[k];
+            *xyzpatch_ignitecopy++    = xplt_smv[i] + dx_factor;
+            *xyzpatch_ignitecopy++    = yplt_smv[j1] + dyy;
+            *xyzpatch_ignitecopy++    = zplt_smv[k] + dz_factor;
           }
         }
       }
@@ -1577,15 +1150,15 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
             else{
               dx_factor=0.0;
             }
-            *xyzpatchcopy_offset++    = xplttemp[i];
-            *xyzpatchcopy_offset++    = yplttemp[j1]+dyy2;
-            *xyzpatchcopy_offset++    = zplttemp[k];
-            *xyzpatchcopy_no_offset++ = xplttemp[i];
-            *xyzpatchcopy_no_offset++ = yplttemp[j1];
-            *xyzpatchcopy_no_offset++ = zplttemp[k];
-            *xyzpatch_ignitecopy++    = xplttemp[i]+dx_factor;
-            *xyzpatch_ignitecopy++    = yplttemp[j1]+dyy;
-            *xyzpatch_ignitecopy++    = zplttemp[k]+dz_factor;
+            *xyzpatchcopy_offset++    = xplt_smv[i];
+            *xyzpatchcopy_offset++    = yplt_smv[j1]+dyy2;
+            *xyzpatchcopy_offset++    = zplt_smv[k];
+            *xyzpatchcopy_no_offset++ = xplt_smv[i];
+            *xyzpatchcopy_no_offset++ = yplt_smv[j1];
+            *xyzpatchcopy_no_offset++ = zplt_smv[k];
+            *xyzpatch_ignitecopy++    = xplt_smv[i]+dx_factor;
+            *xyzpatch_ignitecopy++    = yplt_smv[j1]+dyy;
+            *xyzpatch_ignitecopy++    = zplt_smv[k]+dz_factor;
           }
         }
       }
@@ -1632,15 +1205,15 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
             else{
               dx_factor=0.0;
             }
-            *xyzpatchcopy_offset++    = xplttemp[i];
-            *xyzpatchcopy_offset++    = yplttemp[j];
-            *xyzpatchcopy_offset++    = zplttemp[k1]+dzz2;
-            *xyzpatchcopy_no_offset++ = xplttemp[i];
-            *xyzpatchcopy_no_offset++ = yplttemp[j];
-            *xyzpatchcopy_no_offset++ = zplttemp[k1];
-            *xyzpatch_ignitecopy++    = xplttemp[i]+dx_factor;
-            *xyzpatch_ignitecopy++    = yplttemp[j]+dy_factor;
-            *xyzpatch_ignitecopy++    = zplttemp[k1]+dzz;
+            *xyzpatchcopy_offset++    = xplt_smv[i];
+            *xyzpatchcopy_offset++    = yplt_smv[j];
+            *xyzpatchcopy_offset++    = zplt_smv[k1]+dzz2;
+            *xyzpatchcopy_no_offset++ = xplt_smv[i];
+            *xyzpatchcopy_no_offset++ = yplt_smv[j];
+            *xyzpatchcopy_no_offset++ = zplt_smv[k1];
+            *xyzpatch_ignitecopy++    = xplt_smv[i]+dx_factor;
+            *xyzpatch_ignitecopy++    = yplt_smv[j]+dy_factor;
+            *xyzpatch_ignitecopy++    = zplt_smv[k1]+dzz;
           }
         }
       }
@@ -1671,15 +1244,15 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
             else{
               dx_factor=0.0;
             }
-            *xyzpatchcopy_offset++    = xplttemp[i];
-            *xyzpatchcopy_offset++    = yplttemp[j];
-            *xyzpatchcopy_offset++    = zplttemp[k1]+dzz2;
-            *xyzpatchcopy_no_offset++ = xplttemp[i];
-            *xyzpatchcopy_no_offset++ = yplttemp[j];
-            *xyzpatchcopy_no_offset++ = zplttemp[k1];
-            *xyzpatch_ignitecopy++    = xplttemp[i]+dx_factor;
-            *xyzpatch_ignitecopy++    = yplttemp[j]+dy_factor;
-            *xyzpatch_ignitecopy++    = zplttemp[k1]+dzz;
+            *xyzpatchcopy_offset++    = xplt_smv[i];
+            *xyzpatchcopy_offset++    = yplt_smv[j];
+            *xyzpatchcopy_offset++    = zplt_smv[k1]+dzz2;
+            *xyzpatchcopy_no_offset++ = xplt_smv[i];
+            *xyzpatchcopy_no_offset++ = yplt_smv[j];
+            *xyzpatchcopy_no_offset++ = zplt_smv[k1];
+            *xyzpatch_ignitecopy++    = xplt_smv[i]+dx_factor;
+            *xyzpatch_ignitecopy++    = yplt_smv[j]+dy_factor;
+            *xyzpatch_ignitecopy++    = zplt_smv[k1]+dzz;
           }
         }
       }
@@ -1689,85 +1262,56 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
   }
 
   meshi->patchval = NULL;
-  switch(loadpatchbysteps){
-  case UNCOMPRESSED_ALLFRAMES:
-    if(meshi->patchval==NULL){
-      NewResizeMemory(meshi->patchval,sizeof(float)*patchi->ntimes*meshi->npatchsize);
-    }
-    if(meshi->patchval==NULL){
-      NewResizeMemory(meshi->patchval,sizeof(float)*patchi->ntimes*meshi->npatchsize);
-    }
-    break;
-  case COMPRESSED_ALLFRAMES:
-    GetBoundarySizeInfo(patchi, &patchi->ntimes, &ncompressed_buffer);
-    NewResizeMemory(meshi->cpatchval_zlib,       sizeof(unsigned char)*ncompressed_buffer);
-    NewResizeMemory(meshi->cpatchval_iframe_zlib,sizeof(unsigned char)*meshi->npatchsize);
-    break;
-  default:
-    assert(FFALSE);
-    break;
-  }
+  NewResizeMemory(meshi->patchval,sizeof(float)*patchi->ntimes*meshi->npatchsize);
 
   NewResizeMemory(meshi->patch_times,     sizeof(float)*patchi->ntimes);
   NewResizeMemory(meshi->patch_times_map, sizeof(unsigned char)*patchi->ntimes);
-  NewResizeMemory(meshi->zipoffset,       sizeof(unsigned int)*patchi->ntimes);
-  NewResizeMemory(meshi->zipsize,         sizeof(unsigned int)*patchi->ntimes);
   if(meshi->patch_times==NULL){
     *errorcode=1;
     fclose_m(stream);
     ReadBoundary(ifile,UNLOAD,&error);
     return 0;
   }
-  if(loadpatchbysteps==COMPRESSED_ALLFRAMES){
-    GetBoundaryDataZlib(patchi,meshi->cpatchval_zlib,ncompressed_buffer,
-      meshi->patch_times,meshi->zipoffset,meshi->zipsize,patchi->ntimes);
-    framestart = 0;
-    return_filesize += ncompressed_buffer;
+  if(meshi->patchval == NULL){
+    *errorcode = 1;
+    fclose_m(stream);
+    ReadBoundary(ifile, UNLOAD, &error);
+    return 0;
+  }
+  if(load_flag == RELOAD&&patchi->ntimes_old > 0){
+    framestart = patchi->ntimes_old;
   }
   else{
-    if(meshi->patchval == NULL){
-      *errorcode = 1;
-      fclose_m(stream);
-      ReadBoundary(ifile, UNLOAD, &error);
-      return 0;
-    }
-    if(load_flag == RELOAD&&patchi->ntimes_old > 0){
-      framestart = patchi->ntimes_old;
-    }
-    else{
-      framestart = 0;
-    }
+    framestart = 0;
   }
   START_TIMER(read_time);
   for(ii=framestart; ii<patchi->ntimes;){
-    if(loadpatchbysteps==UNCOMPRESSED_ALLFRAMES){
-      meshi->patchval_iframe = meshi->patchval + ii*meshi->npatchsize;
-    }
+    meshi->patchval_iframe = meshi->patchval + ii*meshi->npatchsize;
+
     meshi->patch_timesi = meshi->patch_times + ii;
 
     error=0;
-    if(loadpatchbysteps==UNCOMPRESSED_ALLFRAMES){
-      if(ii==framestart&&framestart>0){
-        int framesizes;
+    if(ii==framestart&&framestart>0){
+      int framesizes;
 
-        framesizes = framesize*framestart-8;
-        fseek_m(stream, framesizes, SEEK_CUR);
-        local_first = 0;
-      }
-      for(n=0; n<tload_step; n++){
-        if(error==0){
-          int npatchval_iframe;
-          int filesize;
-          int imesh;
+      framesizes = framesize*framestart-8;
+      fseek_m(stream, framesizes, SEEK_CUR);
+      local_first = 0;
+    }
+    for(n=0; n<tload_step; n++){
+      if(error==0){
+        int npatchval_iframe;
+        int filesize;
+        int imesh;
 
-          imesh = (int)(meshi - global_scase.meshescoll.meshinfo);
+        imesh = (int)(meshi - global_scase.meshescoll.meshinfo);
 
-          GetPatchData(imesh,stream,patchi->npatches,patchi->patchfaceinfo,
-          meshi->patch_timesi,meshi->patchval_iframe,&npatchval_iframe,&filesize, &error);
-          return_filesize += filesize;
-        }
+        GetPatchData(imesh,stream,patchi->npatches,patchi->patchfaceinfo,
+        meshi->patch_timesi,meshi->patchval_iframe,&npatchval_iframe,&filesize, &error);
+        return_filesize += filesize;
       }
     }
+
     if(do_threshold==1){
       if(local_first==1){
         for(n=0; n<meshi->npatchsize; n++){
@@ -1781,39 +1325,17 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
       {
 
         nn=0;
-        if(loadpatchbysteps == COMPRESSED_ALLFRAMES)UncompressBoundaryDataBNDF(meshi, ii);
         for(n=0; n<patchi->npatches; n++){
-          float dval;
           int j;
           patchfacedata *pfi;
 
           pfi = patchi->patchfaceinfo + n;
           nsize=pfi->nrow*pfi->ncol;
           if(pfi->obst != NULL){
-            switch(loadpatchbysteps){
-            case UNCOMPRESSED_ALLFRAMES:
-              for(j = 0; j < nsize; j++){
-                if(meshi->thresholdtime[nn + j] < 0.0 && meshi->patchval_iframe[nn + j] >= temp_threshold){
-                  meshi->thresholdtime[nn + j] = meshi->patch_times[ii];
-                }
+            for(j = 0; j < nsize; j++){
+              if(meshi->thresholdtime[nn + j] < 0.0 && meshi->patchval_iframe[nn + j] >= temp_threshold){
+                meshi->thresholdtime[nn + j] = meshi->patch_times[ii];
               }
-              break;
-            case COMPRESSED_ALLFRAMES:
-              dval = (glui_patchmax-glui_patchmin)/255.0;
-              for(j=0; j<nsize; j++){
-                float val;
-                int ival;
-
-                ival = meshi->cpatchval_iframe_zlib[nn+j];
-                val = glui_patchmin + dval*ival;
-                if(meshi->thresholdtime[nn+j]<0.0&&val>=temp_threshold){
-                  meshi->thresholdtime[nn+j]=meshi->patch_times[ii];
-                }
-              }
-              break;
-            default:
-              assert(FFALSE);
-              break;
             }
           }
           nn+=nsize;
@@ -1824,15 +1346,7 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
     if(error!=0)break;
     if(use_tload_end!=0&&*meshi->patch_timesi>global_scase.tload_end)break;
 
-    switch(loadpatchbysteps){
-      case UNCOMPRESSED_ALLFRAMES:
-      case COMPRESSED_ALLFRAMES:
-        ii++;
-        break;
-      default:
-        assert(FFALSE);
-        break;
-    }
+    ii++;
   }
   STOP_TIMER(read_time);
   CheckMemory;
@@ -1864,20 +1378,18 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
     FREEMEMORY(qvalptrs);
   }
 
-  if(loadpatchbysteps==UNCOMPRESSED_ALLFRAMES){
-    npatchvals = patchi->ntimes*meshi->npatchsize;
-    if(npatchvals==0||NewResizeMemory(meshi->cpatchval,sizeof(unsigned char)*npatchvals)==0){
-      *errorcode=1;
-      fclose_m(stream);
-      ReadBoundary(ifile,UNLOAD,&error);
-      return 0;
-    }
+  npatchvals = patchi->ntimes*meshi->npatchsize;
+  if(npatchvals==0||NewResizeMemory(meshi->cpatchval,sizeof(unsigned char)*npatchvals)==0){
+    *errorcode=1;
+    fclose_m(stream);
+    ReadBoundary(ifile,UNLOAD,&error);
+    return 0;
   }
+
   if(NewResizeMemory(colorlabelpatch,MAXRGB*sizeof(char *))==0){
     *errorcode=1;
-    if(loadpatchbysteps!=COMPRESSED_ALLFRAMES){
-      fclose_m(stream);
-    }
+    fclose_m(stream);
+
     ReadBoundary(ifile,UNLOAD,&error);
     return 0;
   }
@@ -1887,9 +1399,8 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
   for(n=0; n<global_scase.nrgb; n++){
     if(NewResizeMemory(colorlabelpatch[n],11)==0){
       *errorcode=1;
-      if(loadpatchbysteps!=COMPRESSED_ALLFRAMES){
-        fclose_m(stream);
-      }
+      fclose_m(stream);
+
       ReadBoundary(ifile,UNLOAD,&error);
       return 0;
     }
@@ -1899,54 +1410,41 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
   iboundarytype=GetBoundaryType(patchi);
 
   int patchstart;
-  switch(loadpatchbysteps){
-    case UNCOMPRESSED_ALLFRAMES:
+  patchstart = patchi->ntimes_old*meshi->npatchsize;
 
-    patchstart = patchi->ntimes_old*meshi->npatchsize;
+  if(patchi->have_bound_file==NO&&FileExistsOrig(patchi->bound_file)==NO){
+    float *patchval;
 
-    if(patchi->have_bound_file==NO&&FileExistsOrig(patchi->bound_file)==NO){
-      float *patchval;
+    patchmin_global = 10000000000000.0;
+    patchmax_global = -patchmin_global;
+    patchval = meshi->patchval;
+    if(strcmp(patchi->label.shortlabel, "t_a") == 0){
+      int i;
 
-      patchmin_global = 10000000000000.0;
-      patchmax_global = -patchmin_global;
-      patchval = meshi->patchval;
-      if(strcmp(patchi->label.shortlabel, "t_a") == 0){
-        int i;
-
-        for(i = 0; i < npatchvals; i++){
-          patchmin_global = MIN(patchmin_global, patchval[i]);
-          if(patchval[i]<TOA_LIMIT)patchmax_global = MAX(patchmax_global, patchval[i]);
-        }
-      }
-      else{
-        int i;
-
-        for(i = 0; i < npatchvals; i++){
-          patchmin_global = MIN(patchmin_global, patchval[i]);
-          patchmax_global = MAX(patchmax_global, patchval[i]);
-        }
-      }
-      patchi->valmin_patch = patchmin_global;
-      patchi->valmax_patch = patchmax_global;
-      if(WriteFileBounds(patchi->bound_file, patchmin_global, patchmax_global)==1){
-        patchi->have_bound_file = YES;
-        patch_bounds_defined = 0;
+      for(i = 0; i < npatchvals; i++){
+        patchmin_global = MIN(patchmin_global, patchval[i]);
+        if(patchval[i]<TOA_LIMIT)patchmax_global = MAX(patchmax_global, patchval[i]);
       }
     }
-    GetBoundaryColors3(patchi, meshi->patchval, patchstart, npatchvals, meshi->cpatchval,
-                       &glui_patchmin, &glui_patchmax,
-                       global_scase.nrgb, colorlabelpatch, colorvaluespatch, boundarylevels256,
-                       &patchi->extreme_min, &patchi->extreme_max, 0);
-    break;
-  case COMPRESSED_ALLFRAMES:
-    GetBoundaryLabels(
-      glui_patchmin, glui_patchmax,
-      colorlabelpatch,colorvaluespatch,boundarylevels256,global_scase.nrgb);
-    break;
-  default:
-    assert(FFALSE);
-    break;
+    else{
+      int i;
+
+      for(i = 0; i < npatchvals; i++){
+        patchmin_global = MIN(patchmin_global, patchval[i]);
+        patchmax_global = MAX(patchmax_global, patchval[i]);
+      }
+    }
+    patchi->valmin_patch = patchmin_global;
+    patchi->valmax_patch = patchmax_global;
+    if(WriteFileBounds(patchi->bound_file, patchmin_global, patchmax_global)==1){
+      patchi->have_bound_file = YES;
+      patch_bounds_defined = 0;
+    }
   }
+  GetBoundaryColors3(patchi, meshi->patchval, patchstart, npatchvals, meshi->cpatchval,
+                     &glui_patchmin, &glui_patchmax,
+                     global_scase.nrgb, colorlabelpatch, colorvaluespatch, boundarylevels256,
+                     &patchi->extreme_min, &patchi->extreme_max, 0);
 
   GLUI2GlobalBoundaryBounds(patchi->label.shortlabel);
 
@@ -1960,14 +1458,8 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
     boundary_loaded = 1;
     from_read_boundary = 1;
 
-    ShowInternalBlockages();
-    update_boundary_loaded = 1;
-
-#ifdef pp_BNDF_DEBUG
-    if(loadpatchbysteps==UNCOMPRESSED_ALLFRAMES && (output_patchdata==1||glui_output_patch==1)){
-#else
-    if(loadpatchbysteps==UNCOMPRESSED_ALLFRAMES && output_patchdata==1){
-#endif
+    HideInternalBlockages();
+    if(output_patchdata==1){
       int j;
 
       for(j=0; j<global_scase.npatchinfo; j++){
@@ -1975,11 +1467,7 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
 
         patchj = global_scase.patchinfo + j;
         if(patchj->loaded == 0)continue;
-#ifdef pp_BNDF_DEBUG
-        OutputBoundaryData(patchj, glui_output_patch, glui_output_ipatch);
-#else
         OutputBoundaryData(patchj);
-#endif
       }
     }
 
@@ -2148,7 +1636,6 @@ FILE_SIZE ReadBoundaryBndf(int ifile, int load_flag, int *errorcode){
   if(patchi->finalize==1){
     UpdateTimes();
     ForceIdle();
-    UpdateUnitDefs();
     UpdateChopColors();
   }
   PrintMemoryInfo;
@@ -2244,12 +1731,48 @@ void SetTimeState(void){
   }
 }
 
+/* ------------------ SaveObstGeomShowSettings ------------------------ */
+
+void SaveObstGeomShowSettings(void){
+  if(obstgeom_state == OBSTGEOM_SAVE)return;
+  obstgeom_state          = OBSTGEOM_SAVE;
+  show_faces_shaded_save  = show_faces_shaded;
+  show_faces_outline_save = show_faces_outline;
+
+  solid_state_save        = solid_state;
+  outline_state_save      = outline_state;
+  visBlocks_save          = visBlocks;
+}
+
+/* ------------------ RestoreObstGeomShowSettings ------------------------ */
+
+void RestoreObstGeomShowSettings(void){
+  if(obstgeom_state == OBSTGEOM_SAVE){
+    obstgeom_state = OBSTGEOM_RESTORE;
+    show_faces_shaded = show_faces_shaded_save;
+    show_faces_outline = show_faces_outline_save;
+
+    solid_state = solid_state_save;
+    outline_state = outline_state_save;
+    visBlocks = visBlocks_save;
+  }
+}
+
 /* ------------------ ReadBoundary ------------------------ */
 
 FILE_SIZE ReadBoundary(int ifile, int load_flag, int *errorcode){
   patchdata *patchi;
   FILE_SIZE return_filesize = 0;
 
+  if(load_flag==UNLOAD){
+    RestoreObstGeomShowSettings();
+  }
+  else if(load_flag ==LOAD){
+    SaveObstGeomShowSettings();
+  }
+  else{
+    assert(FFALSE);
+  }
   SetTimeState();
   patchi = global_scase.patchinfo + ifile;
   if(patchi->structured == NO){
@@ -2300,9 +1823,6 @@ void Global2GLUIBoundaryBounds(const char *key){
       patchchopmax=patchi->chopmax;
       setpatchchopmin=patchi->setchopmin;
       setpatchchopmax=patchi->setchopmax;
-
-      patchmin_unit = (unsigned char *)patchi->label.unit;
-      patchmax_unit = patchmin_unit;
 
       updatefacelists = 1;
 
@@ -2367,15 +1887,15 @@ void DrawBoundaryTexture(const meshdata *meshi){
 
   if(global_scase.nterraininfo > 0||is_time_arrival == 1){
     float delta_z=0.0;
-    float *xplt, *yplt, *zplt;
+    float *xplt_smv, *yplt_smv, *zplt_smv;
     float dx, dy, dz;
 
-    xplt = global_scase.meshescoll.meshinfo->zplt_smv;
-    yplt = global_scase.meshescoll.meshinfo->yplt_smv;
-    zplt = global_scase.meshescoll.meshinfo->zplt_smv;
-    dx = xplt[1] - xplt[0];
-    dy = yplt[1] - yplt[0];
-    dz = zplt[1] - zplt[0];
+    xplt_smv = global_scase.meshescoll.meshinfo->zplt_smv;
+    yplt_smv = global_scase.meshescoll.meshinfo->yplt_smv;
+    zplt_smv = global_scase.meshescoll.meshinfo->zplt_smv;
+    dx = xplt_smv[1] - xplt_smv[0];
+    dy = yplt_smv[1] - yplt_smv[0];
+    dz = zplt_smv[1] - zplt_smv[0];
     delta_z = MIN(dx, dy);
     delta_z = MIN(delta_z, dz);
     if(global_scase.nterraininfo > 0){
@@ -2408,7 +1928,6 @@ void DrawBoundaryTexture(const meshdata *meshi){
       xyzpatchcopy = xyzpatch + 3* pfi->start;
       patchvals = meshi->patchval_iframe + pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
 
       for(irow=0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
@@ -2488,10 +2007,8 @@ void DrawBoundaryTexture(const meshdata *meshi){
       nrow=pfi->nrow;
       ncol=pfi->ncol;
       xyzpatchcopy = xyzpatch + 3* pfi->start;
-      patchvals = meshi->patchval_iframe;
-      if(patchi->compression_type != COMPRESSED_ZLIB)patchvals  = meshi->patchval_iframe + pfi->start;
+      patchvals  = meshi->patchval_iframe + pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
       assert(patchvals != NULL || cpatchvals != NULL);
       for(irow=0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
@@ -2567,10 +2084,8 @@ void DrawBoundaryTexture(const meshdata *meshi){
       nrow=pfi->nrow;
       ncol=pfi->ncol;
       xyzpatchcopy = xyzpatch + 3* pfi->start;
-      patchvals = meshi->patchval_iframe;
-      if(patchi->compression_type != COMPRESSED_ZLIB)patchvals  = meshi->patchval_iframe + pfi->start;
+      patchvals  = meshi->patchval_iframe + pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
       for(irow=0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
 
@@ -2692,7 +2207,6 @@ void DrawBoundaryTextureThreshold(const meshdata *meshi){
       xyzpatchcopy = xyzpatch + 3* pfi->start;
       patchvals = patchval_iframe + pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
       for(irow=0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
 
@@ -2778,7 +2292,6 @@ void DrawBoundaryTextureThreshold(const meshdata *meshi){
       xyzpatchcopy = xyzpatch + 3* pfi->start;
       patchvals  = patchval_iframe + pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
       for(irow=0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
 
@@ -2860,7 +2373,6 @@ void DrawBoundaryTextureThreshold(const meshdata *meshi){
       xyzpatchcopy = xyzpatch + 3* pfi->start;
       patchvals  = patchval_iframe + pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
       for(irow=0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
 
@@ -2939,17 +2451,7 @@ void DrawBoundaryThresholdCellcenter(const meshdata *meshi){
 
   patch_times=meshi->patch_times;
   xyzpatch = GetPatchXYZ(meshi);
-  patchi=global_scase.patchinfo+meshi->patchfilenum;
-  switch(patchi->compression_type){
-  case UNCOMPRESSED:
-    assert(meshi->cpatchval_iframe!=NULL);
-    break;
-  case COMPRESSED_ZLIB:
-    assert(meshi->cpatchval_iframe_zlib!=NULL);
-    break;
-  default:
-    assert(FFALSE);
-  }
+  assert(meshi->cpatchval_iframe!=NULL);
   patchi = global_scase.patchinfo + meshi->patchfilenum;
 
   if(patch_times[0]>GetTime()||patchi->display==0)return;
@@ -3173,107 +2675,20 @@ void DrawBoundaryCellCenter(const meshdata *meshi){
     ttmax = 1.0;
   }
 
-  switch(patchi->compression_type){
-  case UNCOMPRESSED:
-    patchval_iframe = meshi->patchval_iframe;
-    if(patchval_iframe==NULL)return;
-    break;
-  case COMPRESSED_ZLIB:
-    break;
-  default:
-    assert(FFALSE);
-  }
+  patchval_iframe = meshi->patchval_iframe;
+  if(patchval_iframe==NULL)return;
   if(patchval_iframe == NULL)return;
   patchi = global_scase.patchinfo+meshi->patchfilenum;
 
   if(patch_times[0]>GetTime()||patchi->display==0)return;
   if(cullfaces==1)glDisable(GL_CULL_FACE);
 
-  nn = 0;
-  glBegin(GL_TRIANGLES);
-#ifdef pp_BNDF_DEBUG
-  if(bf_patch1 == 1)
-#endif
-  for(n = 0; n < patchi->npatches; n++){
-    int drawit;
-    patchfacedata *pfi;
-
-    pfi = patchi->patchfaceinfo + n;
-    if(pfi->obst != NULL){
-      if(pfi->obst->showtimelist!=NULL&&pfi->obst->showtimelist[iglobal_times]==0){
-        nn += pfi->nrow*pfi->ncol;
-        continue;
-      }
-    }
-    else if(pfi->internal_mesh_face==1){
-      nn += pfi->nrow*pfi->ncol;
-      continue;
-    }
-    drawit = 0;
-    if(pfi->vis==1&&pfi->dir==0)drawit = 1;
-    if(pfi->type==INTERIORwall)drawit = 1;
-    if(pfi->obst == NULL && pfi->internal_mesh_face==1)drawit = 0;
-#ifdef pp_BNDF_DEBUG
-    if(n < NPATCHES_DEBUG && bndf_vis_patch[n] == 0)drawit = 0;
-#endif
-    if(drawit==1){
-      nrow = pfi->nrow;
-      ncol = pfi->ncol;
-      patchvals  = patchval_iframe+ pfi->start;
-      cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
-      for(irow = 0; irow<nrow-1; irow++){
-        float *xyzp1, *xyzp2;
-
-        xyzp1 = xyzpatch + 3* pfi->start +3*irow*ncol;
-        nn1 = nn+irow*ncol;
-        xyzp2 = xyzp1+3*ncol;
-
-        for(icol = 0; icol<ncol-1; icol++){
-          unsigned char cval;
-
-          cval = CLAMP(255*BOUNDCONVERT(IJKBF(irow, icol), ttmin, ttmax), 0, 255);
-          if(rgb_patch[4*cval+3]==0.0){
-            xyzp1 += 3;
-            xyzp2 += 3;
-            continue;
-          }
-          {
-            if(patchventcolors==NULL){
-              color11 = rgb_patch+4*cval;
-              if(vis_threshold==1&&vis_onlythreshold==0&&do_threshold==1){
-                if(meshi->thresholdtime[nn1+icol]>=0.0&&GetTime()>meshi->thresholdtime[nn1+icol])color11 = &char_color[0];
-              }
-            }
-            else{
-              color11 = patchventcolors[(irow*ncol+icol)];
-            }
-            glColor4fv(color11);
-            glVertex3fv(xyzp1);
-            glVertex3fv(xyzp1+3);
-            glVertex3fv(xyzp2+3);
-
-            glVertex3fv(xyzp1);
-            glVertex3fv(xyzp2+3);
-            glVertex3fv(xyzp2);
-          }
-          xyzp1 += 3;
-          xyzp2 += 3;
-        }
-      }
-    }
-    nn += pfi->nrow*pfi->ncol;
-  }
-  glEnd();
   if(cullfaces==1)glEnable(GL_CULL_FACE);
 
   /* if a contour boundary DOES match a blockage face then draw "one sides" of boundary */
 
   nn = 0;
   glBegin(GL_TRIANGLES);
-#ifdef pp_BNDF_DEBUG
-  if(bf_patch2 == 1)
-#endif
   for(n = 0; n < patchi->npatches; n++){
     int drawit;
     patchfacedata *pfi;
@@ -3295,16 +2710,12 @@ void DrawBoundaryCellCenter(const meshdata *meshi){
         drawit = 1;
       }
     }
-#ifdef pp_BNDF_DEBUG
-    if(n<NPATCHES_DEBUG && bndf_vis_patch[n] == 0)drawit = 0;
-#endif
     if(pfi->obst == NULL && pfi->internal_mesh_face==1)drawit = 0;
     if(drawit==1){
       nrow = pfi->nrow;
       ncol = pfi->ncol;
       patchvals = patchval_iframe+ pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
       for(irow = 0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
 
@@ -3351,9 +2762,6 @@ void DrawBoundaryCellCenter(const meshdata *meshi){
 
   /* if a contour boundary DOES match a blockage face then draw "one sides" of boundary */
   nn = 0;
-#ifdef pp_BNDF_DEBUG
-  if(bf_patch3==1)
-#endif
   for(n = 0; n<patchi->npatches; n++){
     int drawit;
     patchfacedata *pfi;
@@ -3372,15 +2780,11 @@ void DrawBoundaryCellCenter(const meshdata *meshi){
       }
     }
     if(pfi->obst == NULL && pfi->internal_mesh_face==1)drawit = 0;
-#ifdef pp_BNDF_DEBUG
-    if(n < NPATCHES_DEBUG && bndf_vis_patch[n] == 0)drawit = 0;
-#endif
     if(drawit==1){
       nrow = pfi->nrow;
       ncol = pfi->ncol;
       patchvals  = patchval_iframe + pfi->start;
       cpatchvals = NULL;
-      if(patchi->compression_type == COMPRESSED_ZLIB)cpatchvals = meshi->cpatchval_iframe_zlib + pfi->start;
       for(irow = 0; irow<nrow-1; irow++){
         float *xyzp1, *xyzp2;
 
@@ -3424,6 +2828,16 @@ void DrawBoundaryCellCenter(const meshdata *meshi){
     nn += pfi->nrow*pfi->ncol;
   }
   glEnd();
+}
+
+/* ------------------ AreBoundaryFilesLoaded ------------------------ */
+
+int AreBoundaryFilesLoaded(void){
+  for(int i = 0; i < global_scase.npatchinfo; i++){
+    patchdata *patchi = global_scase.patchinfo + i;
+    if(patchi->loaded == 1)return 1;
+  }
+  return 0;
 }
 
 /* ------------------ DrawBoundaryFrame ------------------------ */
@@ -3604,20 +3018,10 @@ void UpdateBoundaryMenuLabels(void){
           }
         }
       }
-      if(FILE_EXISTS(patchi->comp_file)==YES){
-        patchi->file=patchi->comp_file;
-        patchi->compression_type=COMPRESSED_ZLIB;
-      }
-      else{
-        patchi->file=patchi->reg_file;
-        patchi->compression_type=UNCOMPRESSED;
-      }
+      patchi->file=patchi->reg_file;
       if(showfiles==1){
         STRCAT(patchi->menulabel,", ");
         STRCAT(patchi->menulabel,patchi->file);
-      }
-      if(patchi->compression_type==COMPRESSED_ZLIB){
-        STRCAT(patchi->menulabel," (ZLIB)");
       }
     }
     FREEMEMORY(patchorderindex);
@@ -3737,7 +3141,7 @@ void GetBoundaryParams(void){
     float *xyz_min, *xyz_max;
     int *ijk;
     meshdata *meshi;
-    float *xplt, *yplt, *zplt;
+    float *xplt_smv, *yplt_smv, *zplt_smv;
     float dxyz[3];
 
     patchi = global_scase.patchinfo + i;
@@ -3757,17 +3161,17 @@ void GetBoundaryParams(void){
     ijk = patchi->ijk;
     meshi = global_scase.meshescoll.meshinfo + patchi->blocknumber;
 
-    xplt = meshi->xplt_smv;
-    yplt = meshi->yplt_smv;
-    zplt = meshi->zplt_smv;
+    xplt_smv = meshi->xplt_smv;
+    yplt_smv = meshi->yplt_smv;
+    zplt_smv = meshi->zplt_smv;
 
-    xyz_min[0] = xplt[ijk[0]];
-    xyz_min[1] = yplt[ijk[2]];
-    xyz_min[2] = zplt[ijk[4]];
+    xyz_min[0] = xplt_smv[ijk[0]];
+    xyz_min[1] = yplt_smv[ijk[2]];
+    xyz_min[2] = zplt_smv[ijk[4]];
 
-    xyz_max[0] = xplt[ijk[1]];
-    xyz_max[1] = yplt[ijk[3]];
-    xyz_max[2] = zplt[ijk[5]];
+    xyz_max[0] = xplt_smv[ijk[1]];
+    xyz_max[1] = yplt_smv[ijk[3]];
+    xyz_max[2] = zplt_smv[ijk[5]];
 
     dxyz[0] = ABS(xyz_max[0] - xyz_min[0]);
     dxyz[1] = ABS(xyz_max[1] - xyz_min[1]);
@@ -3778,34 +3182,4 @@ void GetBoundaryParams(void){
   }
   UpdateBoundarySliceDups();
   nboundaryslicedups = CountBoundarySliceDups();
-}
-
-/* ------------------ UncompressBoundaryDataGEOM ------------------------ */
-
-void UncompressBoundaryDataGEOM(patchdata *patchi, int local_iframe){
-  unsigned int n_compressed_data;
-  uLongf n_uncompressed_data;
-  unsigned char *compressed_data, *uncompressed_data;
-  float *geom_vals;
-
-  geom_vals         = patchi->geom_vals;
-  compressed_data   = (unsigned char*)geom_vals + patchi->cvals_offsets[local_iframe];
-  uncompressed_data = patchi->cbuffer;
-
-  n_compressed_data   = patchi->cvals_sizes[local_iframe];
-  n_uncompressed_data = patchi->cbuffer_size;
-  UnCompressZLIB(uncompressed_data, &n_uncompressed_data, compressed_data, n_compressed_data);
-}
-
-/* ------------------ UncompressBoundaryDataBNDF ------------------------ */
-
-void UncompressBoundaryDataBNDF(meshdata *meshi,int local_iframe){
-  unsigned int countin;
-  uLongf countout;
-  unsigned char *compressed_data;
-
-  compressed_data = meshi->cpatchval_zlib+meshi->zipoffset[local_iframe];
-  countin = meshi->zipsize[local_iframe];
-  countout=meshi->npatchsize;
-  UnCompressZLIB(meshi->cpatchval_iframe_zlib,&countout,compressed_data,countin);
 }

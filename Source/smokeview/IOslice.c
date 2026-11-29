@@ -10,7 +10,6 @@
 #include <math.h>
 #include GLUT_H
 
-#include "compress.h"
 #include "interp.h"
 #include "smokeviewvars.h"
 #include "IOscript.h"
@@ -33,7 +32,7 @@ slicedata *gslice;
 
 float Get3DSliceVal(slicedata *sd, float *xyz){
   int i, j, k;
-  float *xplt, *yplt, *zplt;
+  float *xplt_fds, *yplt_fds, *zplt_fds;
   float dxbar, dybar, dzbar;
   int ibar, jbar, kbar;
   int nx, ny, nz;
@@ -50,15 +49,15 @@ float Get3DSliceVal(slicedata *sd, float *xyz){
 
   valmesh = global_scase.meshescoll.meshinfo + sd->blocknumber;
 
-  xplt = valmesh->xplt_fds;
-  yplt = valmesh->yplt_fds;
-  zplt = valmesh->zplt_fds;
+  xplt_fds = valmesh->xplt_fds;
+  yplt_fds = valmesh->yplt_fds;
+  zplt_fds = valmesh->zplt_fds;
   ibar = valmesh->ibar;
   jbar = valmesh->jbar;
   kbar = valmesh->kbar;
-  dxbar = xplt[1] - xplt[0];
-  dybar = yplt[1] - yplt[0];
-  dzbar = zplt[1] - zplt[0];
+  dxbar = xplt_fds[1] - xplt_fds[0];
+  dybar = yplt_fds[1] - yplt_fds[0];
+  dzbar = zplt_fds[1] - zplt_fds[0];
 
   nx = ibar + 1;
   ny = jbar + 1;
@@ -66,9 +65,9 @@ float Get3DSliceVal(slicedata *sd, float *xyz){
   slice_ny = sd->ijk_max[1] - sd->ijk_min[1] + 1;
   slice_nz = sd->ijk_max[2] - sd->ijk_min[2] + 1;
 
-  i = GETINDEX(xyz[0], xplt[0], dxbar, nx);
-  j = GETINDEX(xyz[1], yplt[0], dybar, ny);
-  k = GETINDEX(xyz[2], zplt[0], dzbar, nz);
+  i = GETINDEX(xyz[0], xplt_fds[0], dxbar, nx);
+  j = GETINDEX(xyz[1], yplt_fds[0], dybar, ny);
+  k = GETINDEX(xyz[2], zplt_fds[0], dzbar, nz);
 
   // val(i,j,k) = di*nj*nk + dj*nk + dk
   ijk_min = sd->ijk_min;
@@ -76,11 +75,11 @@ float Get3DSliceVal(slicedata *sd, float *xyz){
 
   ijk = (i - ijk_min[0])*slice_nz*slice_ny + (j - ijk_min[1])*slice_nz + (k - ijk_min[2]);
 
-  dx = (xyz[0] - xplt[i]) / dxbar;
+  dx = (xyz[0] - xplt_fds[i]) / dxbar;
   dx = CLAMP(dx, 0.0, 1.0);
-  dy = (xyz[1] - yplt[j]) / dybar;
+  dy = (xyz[1] - yplt_fds[j]) / dybar;
   dy = CLAMP(dy, 0.0, 1.0);
-  dz = (xyz[2] - zplt[k]) / dzbar;
+  dz = (xyz[2] - zplt_fds[k]) / dzbar;
   dz = CLAMP(dz, 0.0, 1.0);
 
   // ijk
@@ -119,7 +118,7 @@ float Get3DSliceVal(slicedata *sd, float *xyz){
 float GetSliceTextureIndex(float *xyz){
   int i, j, k;
   float *vv;
-  float *xplt, *yplt, *zplt;
+  float *xplt_fds, *yplt_fds, *zplt_fds;
   float dxbar, dybar, dzbar;
   int ibar, jbar, kbar;
   int nx, ny, nz;
@@ -142,15 +141,15 @@ float GetSliceTextureIndex(float *xyz){
   valmax = gslice_valmax;
   valmesh = gslice_valmesh;
 
-  xplt = valmesh->xplt_fds;
-  yplt = valmesh->yplt_fds;
-  zplt = valmesh->zplt_fds;
+  xplt_fds = valmesh->xplt_fds;
+  yplt_fds = valmesh->yplt_fds;
+  zplt_fds = valmesh->zplt_fds;
   ibar = valmesh->ibar;
   jbar = valmesh->jbar;
   kbar = valmesh->kbar;
-  dxbar = xplt[1] - xplt[0];
-  dybar = yplt[1] - yplt[0];
-  dzbar = zplt[1] - zplt[0];
+  dxbar = xplt_fds[1] - xplt_fds[0];
+  dybar = yplt_fds[1] - yplt_fds[0];
+  dzbar = zplt_fds[1] - zplt_fds[0];
 
   nx = ibar + 1;
   ny = jbar + 1;
@@ -158,20 +157,20 @@ float GetSliceTextureIndex(float *xyz){
   slice_ny = gslice->ijk_max[1] - gslice->ijk_min[1] + 1;
   slice_nz = gslice->ijk_max[2] - gslice->ijk_min[2] + 1;
 
-  i = GETINDEX(xyz[0], xplt[0], dxbar, nx);
-  j = GETINDEX(xyz[1], yplt[0], dybar, ny);
-  k = GETINDEX(xyz[2], zplt[0], dzbar, nz);
+  i = GETINDEX(xyz[0], xplt_fds[0], dxbar, nx);
+  j = GETINDEX(xyz[1], yplt_fds[0], dybar, ny);
+  k = GETINDEX(xyz[2], zplt_fds[0], dzbar, nz);
 
   // val(i,j,k) = di*nj*nk + dj*nk + dk
   ijk_min = gslice->ijk_min;
   ijk_max = gslice->ijk_max;
   ijk = (i - ijk_min[0]) * slice_nz * slice_ny + (j - ijk_min[1]) * slice_nz + (k - ijk_min[2]);
 
-  dx = (xyz[0] - xplt[i]) / dxbar;
+  dx = (xyz[0] - xplt_fds[i]) / dxbar;
   dx = CLAMP(dx, 0.0, 1.0);
-  dy = (xyz[1] - yplt[j]) / dybar;
+  dy = (xyz[1] - yplt_fds[j]) / dybar;
   dy = CLAMP(dy, 0.0, 1.0);
-  dz = (xyz[2] - zplt[k]) / dzbar;
+  dz = (xyz[2] - zplt_fds[k]) / dzbar;
   dz = CLAMP(dz, 0.0, 1.0);
 
   vv = slicedata0 + ijk;
@@ -459,171 +458,6 @@ void DrawQuadVectorSlice(float *v1, float *v2, float *v3, float *v4, float del, 
   if(level == 0){
     glEnd();
   }
-}
-
-//*** header
-// endian
-// completion (0/1)
-// fileversion (compressed format)
-// version  (slicef version)
-// global min max (used to perform conversion)
-// i1,i2,j1,j2,k1,k2
-
-//*** frame
-// time, compressed frame size                        for each frame
-// compressed buffer
-
-/* ------------------ MakeSliceSizefile ------------------------ */
-
-int MakeSliceSizefile(char *file, char *sizefile, int compression_type){
-  FILE *stream, *sizestream;
-  int count;
-
-  stream = FOPEN(file, "rb");
-  if(stream==NULL)return 0;
-
-  sizestream = FOPEN_2DIR(sizefile, "w");
-  if(sizestream==NULL){
-    fclose(stream);
-    return 0;
-  }
-  count = 0;
-  if(compression_type!=UNCOMPRESSED){
-    float minmax[2];
-    int ijkbar[6];
-
-  // endian
-  // completion (0/1)
-  // fileversion (compressed format)
-  // version_local  (slicef version)
-  // global min max (used to perform conversion)
-  // i1,i2,j1,j2,k1,k2
-
-#define FSKIP if(compression_type==COMPRESSED_RLE)FSEEK(stream, 4, SEEK_CUR)
-
-    FSKIP;FSEEK(stream, 4, SEEK_CUR); FSKIP;
-    FSKIP;FSEEK(stream, 12, SEEK_CUR);FSKIP;
-    FSKIP;fread(minmax, 4, 2, stream);FSKIP;
-    FSKIP;fread(ijkbar, 4, 6, stream);FSKIP;
-
-    fprintf(sizestream, "%i %i %i %i %i %i\n", ijkbar[0], ijkbar[1], ijkbar[2], ijkbar[3], ijkbar[4], ijkbar[5]);
-    fprintf(sizestream, "%f %f\n", minmax[0], minmax[1]);
-    count = 2;
-
-    while(!feof(stream)){
-      float time_local;
-      int ncompressed, noriginal;
-
-//  time
-//  original frame size, compressed frame size (rle)
-//  compressed frame size                      (zlib)
-//  compressed buffer
-      FSKIP;if(fread(&time_local, 4, 1, stream)!=1)break;FSKIP;
-      if(compression_type==COMPRESSED_RLE){
-        FSEEK(stream, 4, SEEK_CUR);
-        fread(&noriginal, 4, 1, stream);
-        fread(&ncompressed, 4, 1, stream);
-        FSEEK(stream, 4, SEEK_CUR);
-      }
-      else{
-        fread(&ncompressed, 4, 1, stream);
-      }
-      if(compression_type==COMPRESSED_ZLIB)fprintf(sizestream, "%f %i %i\n", time_local, ncompressed, 0);
-      if(compression_type==COMPRESSED_RLE)fprintf(sizestream, "%f %i %i\n", time_local, noriginal, ncompressed);
-      count++;
-
-      FSKIP;FSEEK(stream, ncompressed, SEEK_CUR); FSKIP;
-    }
-  }
-  fclose(stream);
-  fclose(sizestream);
-  return count;
-
-}
-
-/* ------------------ GetSliceHeader0 ------------------------ */
-
-int GetSliceHeader0(char *comp_file, char *size_file, int compression_type, int *i1, int *i2, int *jj1, int *j2, int *k1, int *k2, int *slice3d){
-  FILE *stream;
-  char buffer[255];
-
-  stream = FOPEN_2DIR(size_file, "r");
-  if(stream == NULL){
-    if(MakeSliceSizefile(comp_file, size_file, compression_type) == 0)return 0;
-    stream = FOPEN_2DIR(size_file, "r");
-    if(stream == NULL)return 0;
-  }
-
-  if(fgets(buffer, 255, stream) == NULL){
-    fclose(stream);
-    return 0;
-  }
-  sscanf(buffer, "%i %i %i %i %i %i", i1, i2, jj1, j2, k1, k2);
-  if(*i1 == *i2 || *jj1 == *j2 || *k1 == *k2){
-    *slice3d = 0;
-  }
-  else{
-    *slice3d = 1;
-  }
-  fclose(stream);
-  return 1;
-}
-
-/* ------------------ GetSliceHeader ------------------------ */
-
-int GetSliceHeader(char *comp_file, char *size_file, int compression_type,
-  int framestep, int set_tmin, int set_tmax, float tmin_local, float tmax_local,
-  int *nx, int *ny, int *nz, int *nsteps, FILE_SIZE *ntotal, float *valmin, float *valmax){
-  FILE *stream;
-  int i1, i2, jj1, j2, k1, k2;
-  float time_local;
-  int ncompressed;
-  int count;
-  char buffer[256];
-  int ncompressed_rle, ncompressed_zlib;
-
-  stream = FOPEN_2DIR(size_file, "r");
-  if(stream == NULL){
-    if(MakeSliceSizefile(comp_file, size_file, compression_type) == 0)return 0;
-    stream = FOPEN_2DIR(size_file, "r");
-    if(stream == NULL)return 0;
-  }
-
-  if(fgets(buffer, 255, stream) == NULL){
-    fclose(stream);
-    return 0;
-  }
-  sscanf(buffer, "%i %i %i %i %i %i", &i1, &i2, &jj1, &j2, &k1, &k2);
-  *nx = i2 + 1 - i1;
-  *ny = j2 + 1 - jj1;
-  *nz = k2 + 1 - k1;
-  if(fgets(buffer, 255, stream) == NULL){
-    fclose(stream);
-    return 0;
-  }
-  sscanf(buffer, "%f %f", valmin, valmax);
-
-  count = 0;
-  *nsteps = 0;
-  *ntotal = 0;
-  while(!feof(stream)){
-
-    if(fgets(buffer, 255, stream) == NULL)break;
-    sscanf(buffer, "%f %i %i", &time_local, &ncompressed_zlib, &ncompressed_rle);
-    if(compression_type == COMPRESSED_ZLIB){
-      ncompressed = ncompressed_zlib;
-    }
-    else{
-      ncompressed = ncompressed_rle;
-    }
-    if(count++%framestep != 0)continue;
-    if(set_tmin == 1 && time_local < tmin_local)continue;
-    if(set_tmax == 1 && time_local > tmax_local)continue;
-    (*nsteps)++;
-    *ntotal += ncompressed;
-  }
-  fclose(stream);
-  return 2 + *nsteps;
 }
 
 /* ------------------ ReadVSlice ------------------------ */
@@ -923,42 +757,6 @@ FILE_SIZE ReadVSlice(int ivslice, int time_frame, float *time_value, int load_fl
   return return_filesize;
 }
 
-/* ------------------ UpdateSliceFilenum ------------------------ */
-
-void UpdateSliceFilenum(void){
-  slicedata *sd;
-  int i;
-  int ii;
-
-  for(ii=0; ii<nslice_loaded; ii++){
-    i = slice_loaded_list[ii];
-    sd = global_scase.slicecoll.sliceinfo+i;
-    if(sd->display==0||slicefile_labelindex!=sd->slicefile_labelindex)continue;
-    slicefilenum=i;
-    break;
-  }
-}
-
-/* ------------------ UncompressSliceDataFrame ------------------------ */
-
-void UncompressSliceDataFrame(slicedata *sd, int iframe_local){
-  unsigned int countin;
-  uLongf countout;
-  unsigned char *compressed_data;
-
-  compressed_data = sd->qslicedata_compressed + sd->compindex[iframe_local].offset;
-  countin = sd->compindex[iframe_local].size;
-  countout = sd->nsliceijk;
-
-  if(sd->compression_type == COMPRESSED_ZLIB){
-    UnCompressZLIB(sd->slicecomplevel, &countout, compressed_data, countin);
-  }
-  else if(sd->compression_type == COMPRESSED_RLE){
-    countout = UnCompressRLE(compressed_data, countin, sd->slicecomplevel);
-  }
-  CheckMemory;
-}
-
 /* ------------------ MergeLoadedSliceHist ------------------------ */
 
 void MergeLoadedSliceHist(char *label, histogramdata **histptr){
@@ -994,15 +792,15 @@ void GetSliceHists(slicedata *sd, int use_bounds, float valmin, float valmax){
   char *iblank_node, *iblank_cell, *slice_mask0;
   meshdata *meshi;
   float *slice_weight0;
-  float *xplt, *yplt, *zplt;
+  float *xplt_fds, *yplt_fds, *zplt_fds;
 
   if(sd->histograms != NULL)return;
   meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
   iblank_node = meshi->c_iblank_node;
   iblank_cell = meshi->c_iblank_cell;
-  xplt = meshi->xplt_fds;
-  yplt = meshi->yplt_fds;
-  zplt = meshi->zplt_fds;
+  xplt_fds = meshi->xplt_fds;
+  yplt_fds = meshi->yplt_fds;
+  zplt_fds = meshi->zplt_fds;
 
   ibar = meshi->ibar;
   jbar = meshi->jbar;
@@ -1023,7 +821,7 @@ void GetSliceHists(slicedata *sd, int use_bounds, float valmin, float valmax){
 
     i1 = MIN(sd->is1 + i, sd->is2 - 2);
     i1p1 = i1 + 1;
-    dx = xplt[i1p1] - xplt[i1];
+    dx = xplt_fds[i1p1] - xplt_fds[i1];
     if(dx <= 0.0)dx = 1.0;
 
     for(j = 0; j < sd->nslicej; j++){
@@ -1033,7 +831,7 @@ void GetSliceHists(slicedata *sd, int use_bounds, float valmin, float valmax){
 
       j1 = MIN(sd->js1 + j, sd->js2 - 2);
       j1p1 = j1 + 1;
-      dy = yplt[j1p1] - yplt[j1];
+      dy = yplt_fds[j1p1] - yplt_fds[j1];
       if(dy <= 0.0)dy = 1.0;
 
       for(k = 0; k < sd->nslicek; k++){
@@ -1042,7 +840,7 @@ void GetSliceHists(slicedata *sd, int use_bounds, float valmin, float valmax){
 
         k1 = MIN(sd->ks1 + k, sd->ks2 - 2);
         k1p1 = k1 + 1;
-        dz = zplt[k1p1] - zplt[k1];
+        dz = zplt_fds[k1p1] - zplt_fds[k1];
         if(dz <= 0.0)dz = 1.0;
 
         n++;
@@ -1077,16 +875,8 @@ void GetSliceHists(slicedata *sd, int use_bounds, float valmin, float valmax){
     histogramdata *histi, *histall;
     int nn;
 
-    if(sd->compression_type != UNCOMPRESSED){
-      UncompressSliceDataFrame(sd, istep);
-    }
     for(nn = 0; nn < sd->nslicei * sd->nslicej * sd->nslicek; nn++){
-      if(sd->compression_type != UNCOMPRESSED){
-        pdata0[nn] = sd->qval256[sd->slicecomplevel[nn]];
-      }
-      else{
-        pdata0[nn] = sd->qslicedata[n + nn];
-      }
+      pdata0[nn] = sd->qslicedata[n + nn];
     }
     n += skip * sd->nslicei * sd->nslicej * sd->nslicek;
 
@@ -1212,65 +1002,6 @@ void UpdateSliceBounds(void){
     if(minflag2==1)slicebounds[i].data_valmin=valmin_data;
     if(maxflag2==1)slicebounds[i].data_valmax=valmax_data;
   }
-}
-
-/* ------------------ SetSliceLabels ------------------------ */
-
-void SetSliceLabels(float smin, float smax,
-  slicedata *sd, patchdata *pd, int *errorcode){
-  int slicetype=-1;
-
-  assert((sd != NULL && pd == NULL)||(sd == NULL && pd != NULL));
-  if(sd!=NULL)slicetype = GetSliceBoundsIndexFromLabel(sd->label.shortlabel);
-  if(pd != NULL)slicetype = GetSliceBoundsIndexFromLabel(pd->label.shortlabel);
-  if(slicetype!=-1){
-    boundsdata *sb;
-
-    sb = slicebounds+slicetype;
-    if(sd!=NULL)sb->label = &(sd->label);
-    if(pd!=NULL)sb->label = &(pd->label);
-
-    *errorcode = 0;
-    GetColorbarLabels(smin, smax, global_scase.nrgb, sb->colorlabels, sb->levels256);
-  }
-}
-
-/* ------------------ UpdateAllSliceLabels ------------------------ */
-
-void UpdateAllSliceLabels(int slicetype, int *errorcode){
-  int i;
-  float valmin, valmax;
-  int setvalmin, setvalmax;
-  int ii;
-  slicedata *sd;
-
-  *errorcode=0;
-
-  setvalmin=slicebounds[slicetype].dlg_setvalmin;
-  setvalmax=slicebounds[slicetype].dlg_setvalmax;
-  if(setvalmin==1){
-    valmin=slicebounds[slicetype].dlg_valmin;
-  }
-  else{
-    valmin=slicebounds[slicetype].data_valmin;
-    slicebounds[slicetype].dlg_valmin=valmin;
-  }
-  if(setvalmax==1){
-    valmax=slicebounds[slicetype].dlg_valmax;
-  }
-  else{
-    valmax=slicebounds[slicetype].data_valmax;
-    slicebounds[slicetype].dlg_valmax=valmax;
-  }
-  for(ii=0; ii<nslice_loaded; ii++){
-    i = slice_loaded_list[ii];
-    sd = global_scase.slicecoll.sliceinfo + i;
-    if(sd->slicefile_labelindex == slicetype){
-      SetSliceLabels(valmin, valmax, sd, NULL, errorcode);
-    }
-    if(*errorcode!=0)return;
-  }
-  SliceBounds2Glui(slicetype);
 }
 
 /* ------------------ SetSliceColors ------------------------ */
@@ -1466,12 +1197,7 @@ void UpdateSliceMenuLabels(sliceparmdata *sp){
       STRCAT(sd->menulabel,", ");
       STRCAT(sd->menulabel,sd->file);
     }
-    if(sd->compression_type==COMPRESSED_ZLIB){
-      STRCAT(sd->menulabel," (ZLIB)");
-    }
-    if(sd->compression_type==COMPRESSED_RLE){
-      STRCAT(sd->menulabel," (RLE)");
-    }
+
     for(i=1; i<sp->nsliceinfo; i++){
       sd = global_scase.slicecoll.sliceinfo + global_scase.sliceorderindex[i];
       sdold = global_scase.slicecoll.sliceinfo + global_scase.sliceorderindex[i - 1];
@@ -1496,12 +1222,7 @@ void UpdateSliceMenuLabels(sliceparmdata *sp){
         STRCAT(sd->menulabel,", ");
         STRCAT(sd->menulabel,sd->file);
       }
-      if(sd->compression_type==COMPRESSED_ZLIB){
-        STRCAT(sd->menulabel," (ZLIB)");
-      }
-      if(sd->compression_type==COMPRESSED_RLE){
-        STRCAT(sd->menulabel," (RLE)");
-      }
+
     }
     for(i=0; i<sp->nsliceinfo; i++){
       sd = global_scase.slicecoll.sliceinfo + i;
@@ -2103,7 +1824,7 @@ void GetSliceParams(sliceparmdata *sp){
     }
 #endif
 
-    if(sd->compression_type==UNCOMPRESSED){
+    {
       int doit_anyway;
 
       doit_anyway=0;
@@ -2142,17 +1863,7 @@ void GetSliceParams(sliceparmdata *sp){
         error = 0;
       }
     }
-    else if(sd->compression_type!=UNCOMPRESSED){
-      int return_code;
 
-      is1 = 0;is2 = 0;js1 = 0;js2 = 0;ks1 = 0;ks2 = 0;
-      error=0;
-      return_code = GetSliceHeader0(sd->comp_file,sd->size_file,sd->compression_type,&is1,&is2,&js1,&js2,&ks1,&ks2, &sd->slice3d);
-      if(return_code==0)error=1;
-      ni = is2 + 1 - is1;
-      nj = js2 + 1 - js1;
-      nk = ks2 + 1 - ks1;
-    }
     if(error==0){
       sd->is1=is1;
       sd->is2=is2;
@@ -2287,28 +1998,28 @@ void GetSliceParams(sliceparmdata *sp){
       TrimZeros(sd->cdir);
     }
     {
-      float *xplt, *yplt, *zplt;
+      float *xplt_smv, *yplt_smv, *zplt_smv;
       float *xyz_min, *xyz_max;
 
-      xplt = meshi->xplt_smv;
-      yplt = meshi->yplt_smv;
-      zplt = meshi->zplt_smv;
-      sd->xmin = xplt[sd->is1];
-      sd->xmax = xplt[sd->is2];
-      sd->ymin = yplt[sd->js1];
-      sd->ymax = yplt[sd->js2];
-      sd->zmin = zplt[sd->ks1];
-      sd->zmax = zplt[sd->ks2];
+      xplt_smv = meshi->xplt_smv;
+      yplt_smv = meshi->yplt_smv;
+      zplt_smv = meshi->zplt_smv;
+      sd->xmin = xplt_smv[sd->is1];
+      sd->xmax = xplt_smv[sd->is2];
+      sd->ymin = yplt_smv[sd->js1];
+      sd->ymax = yplt_smv[sd->js2];
+      sd->zmin = zplt_smv[sd->ks1];
+      sd->zmax = zplt_smv[sd->ks2];
       xyz_min = sd->xyz_min;
       xyz_max = sd->xyz_max;
       {
         if(sd->slice3d==1){
-          xyz_min[0] = xplt[sd->ijk_min[0]];
-          xyz_max[0] = xplt[sd->ijk_max[0]];
-          xyz_min[1] = yplt[sd->ijk_min[1]];
-          xyz_max[1] = yplt[sd->ijk_max[1]];
-          xyz_min[2] = zplt[sd->ijk_min[2]];
-          xyz_max[2] = zplt[sd->ijk_max[2]];
+          xyz_min[0] = xplt_smv[sd->ijk_min[0]];
+          xyz_max[0] = xplt_smv[sd->ijk_max[0]];
+          xyz_min[1] = yplt_smv[sd->ijk_min[1]];
+          xyz_max[1] = yplt_smv[sd->ijk_max[1]];
+          xyz_min[2] = zplt_smv[sd->ijk_min[2]];
+          xyz_max[2] = zplt_smv[sd->ijk_max[2]];
         }
         else{
           xyz_min[0] = sd->xmin;
@@ -2462,15 +2173,15 @@ void *UpdateVSlices(void *arg){
   max_dz = global_scase.meshescoll.meshinfo->zplt_fds[1] - global_scase.meshescoll.meshinfo->zplt_fds[0];
   for(i = 1; i<global_scase.meshescoll.nmeshes; i++){
     meshdata *meshi;
-    float *xplt, *yplt, *zplt;
+    float *xplt_fds, *yplt_fds, *zplt_fds;
 
     meshi = global_scase.meshescoll.meshinfo+i;
-    xplt = meshi->xplt_fds;
-    yplt = meshi->yplt_fds;
-    zplt = meshi->zplt_fds;
-    max_dx = MAX(max_dx, xplt[1]-xplt[0]);
-    max_dy = MAX(max_dy, yplt[1]-yplt[0]);
-    max_dz = MAX(max_dz, zplt[1]-zplt[0]);
+    xplt_fds = meshi->xplt_fds;
+    yplt_fds = meshi->yplt_fds;
+    zplt_fds = meshi->zplt_fds;
+    max_dx = MAX(max_dx, xplt_fds[1]-xplt_fds[0]);
+    max_dy = MAX(max_dy, yplt_fds[1]-yplt_fds[0]);
+    max_dz = MAX(max_dz, zplt_fds[1]-zplt_fds[0]);
   }
 
 #ifdef _DEBUG
@@ -2749,7 +2460,7 @@ void UpdateSliceContours(int slice_type_index, float line_min, float line_max, i
     meshdata *meshi;
     int nx, ny, nz;
     int ibar, jbar, kbar;
-    float *xplt, *yplt, *zplt;
+    float *xplt_smv, *yplt_smv, *zplt_smv;
     int slice_type_j;
     float constval;
     int i;
@@ -2791,9 +2502,9 @@ void UpdateSliceContours(int slice_type_index, float line_min, float line_max, i
     }
     meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
 
-    xplt=meshi->xplt_smv;
-    yplt=meshi->yplt_smv;
-    zplt=meshi->zplt_smv;
+    xplt_smv=meshi->xplt_smv;
+    yplt_smv=meshi->yplt_smv;
+    zplt_smv=meshi->zplt_smv;
     ibar=meshi->ibar;
     jbar=meshi->jbar;
     kbar=meshi->kbar;
@@ -2804,13 +2515,13 @@ void UpdateSliceContours(int slice_type_index, float line_min, float line_max, i
     constval=0.0;
     switch(sd->idir){
       case XDIR:
-      constval += xplt[sd->is1]+offset_slice*sd->sliceoffset;
+      constval += xplt_smv[sd->is1]+offset_slice*sd->sliceoffset;
       break;
       case YDIR:
-      constval += yplt[sd->js1]+offset_slice*sd->sliceoffset;
+      constval += yplt_smv[sd->js1]+offset_slice*sd->sliceoffset;
       break;
       case ZDIR:
-      constval += zplt[sd->ks1]+offset_slice*sd->sliceoffset;
+      constval += zplt_smv[sd->ks1]+offset_slice*sd->sliceoffset;
       break;
       default:
         assert(FFALSE);
@@ -2836,13 +2547,13 @@ void UpdateSliceContours(int slice_type_index, float line_min, float line_max, i
         PRINTF("updating line contour: %i of %i\n",i+1,sd->nline_contours);
         switch(sd->idir){
           case XDIR:
-            GetLineContours(yplt,zplt,ny,nz,vals,NULL,line_min, line_max,ci);
+            GetLineContours(yplt_smv,zplt_smv,ny,nz,vals,NULL,line_min, line_max,ci);
             break;
           case YDIR:
-            GetLineContours(xplt,zplt,nx,nz,vals,NULL,line_min,line_max,ci);
+            GetLineContours(xplt_smv,zplt_smv,nx,nz,vals,NULL,line_min,line_max,ci);
           break;
           case ZDIR:
-            GetLineContours(xplt,yplt,nx,ny,vals,NULL,line_min,line_max,ci);
+            GetLineContours(xplt_smv,yplt_smv,nx,ny,vals,NULL,line_min,line_max,ci);
           break;
           default:
             assert(FFALSE);
@@ -2853,13 +2564,13 @@ void UpdateSliceContours(int slice_type_index, float line_min, float line_max, i
         PRINTF("updating stepped contour: %i of %i\n",i+1,sd->nline_contours);
         switch(sd->idir){
           case XDIR:
-            GetContours(yplt,zplt,jbar+1,kbar+1,vals,NULL,ci->levels,DONT_GET_AREAS,DATA_FORTRAN,ci);
+            GetContours(yplt_smv,zplt_smv,jbar+1,kbar+1,vals,NULL,ci->levels,DONT_GET_AREAS,DATA_FORTRAN,ci);
             break;
           case YDIR:
-            GetContours(xplt,zplt,ibar+1,kbar+1,vals,NULL,ci->levels,DONT_GET_AREAS,DATA_FORTRAN,ci);
+            GetContours(xplt_smv,zplt_smv,ibar+1,kbar+1,vals,NULL,ci->levels,DONT_GET_AREAS,DATA_FORTRAN,ci);
             break;
           case ZDIR:
-            GetContours(xplt,yplt,ibar+1,jbar+1,vals,NULL,ci->levels,DONT_GET_AREAS,DATA_FORTRAN,ci);
+            GetContours(xplt_smv,yplt_smv,ibar+1,jbar+1,vals,NULL,ci->levels,DONT_GET_AREAS,DATA_FORTRAN,ci);
             break;
           default:
             assert(FFALSE);
@@ -2916,7 +2627,7 @@ int GetSliceBoundsIndexFromLabel(char *label){
 
 /* ------------------ UpdateSliceBoundLabels ------------------------ */
 
-void UpdateSliceBoundLabels(){
+void UpdateSliceBoundLabels(void){
   int i;
 
   for(i=0; i<global_scase.slicecoll.nsliceinfo; i++){
@@ -3095,110 +2806,6 @@ int TimeAverageData(char *label, float **data_out, float **data_in, int ndata, i
   return 0;
 }
 
-//*** header
-// endian
-// completion (0/1)
-// fileversion (compressed format)
-// version  (slicef version)
-// global min max (used to perform conversion)
-// i1,i2,j1,j2,k1,k2
-
-//*** frame
-// time, compressed frame size                        for each frame
-// compressed buffer
-
-/* ------------------ GetSliceZlibRLEData ------------------------ */
-
-int GetSliceZlibRLEData(char *file, int compression_type,
-  int set_tmin, int set_tmax, float tmin_local, float tmax_local, int ncompressed, int sliceskip, int nsliceframes,
-  float *times_local, unsigned char *compressed_data, compdata *compindex, float *valmin, float *valmax){
-  FILE *stream;
-  int count, ns;
-  unsigned char *cd;
-  int endian;
-  float minmax[2];
-  int fileversion, version;
-  int completion;
-  int ijkbar[6];
-
-  cd = compressed_data;
-  compindex[0].offset = 0;
-
-  stream = FOPEN(file, "rb");
-  if(stream == NULL)return 0;
-
-  // read header
-
-  if(compression_type==COMPRESSED_RLE){ // written out in fortran, an extra 4 bytes before and after each record
-    FSEEK(stream, 4, SEEK_CUR);fread(&endian, 4, 1, stream);    FSEEK(stream, 4, SEEK_CUR);
-    FSEEK(stream, 4, SEEK_CUR);fread(&completion, 4, 1, stream);fread(&fileversion, 4, 1, stream);fread(&version, 4, 1, stream);FSEEK(stream, 4, SEEK_CUR);
-    FSEEK(stream, 4, SEEK_CUR);fread(minmax, 4, 2, stream);FSEEK(stream, 4, SEEK_CUR);
-    FSEEK(stream, 4, SEEK_CUR);fread(ijkbar, 4, 6, stream);FSEEK(stream, 4, SEEK_CUR);
-  }
-  else{
-    fread(&endian, 4, 1, stream);
-
-    fread(&completion, 4, 1, stream);
-    fread(&fileversion, 4, 1, stream);
-    fread(&version, 4, 1, stream);
-    fread(minmax, 4, 2, stream);
-    fread(ijkbar, 4, 6, stream);
-  }
-  if(completion == 0){
-    fclose(stream);
-    return 0;
-  }
-
-  count = 0;
-  ns = 0;
-  while(!feof(stream)){
-    float ttime;
-    int nncomp;
-
-    if(compression_type==COMPRESSED_RLE)FSEEK(stream, 4, SEEK_CUR);
-    fread(&ttime, 4, 1, stream);
-    if(compression_type==COMPRESSED_RLE)FSEEK(stream, 4, SEEK_CUR);
-    if(compression_type==COMPRESSED_RLE){
-      FSEEK(stream, 4, SEEK_CUR);
-      FSEEK(stream, 4, SEEK_CUR); // original
-      fread(&nncomp, 4, 1, stream);
-      FSEEK(stream, 4, SEEK_CUR);
-    }
-    else{
-      fread(&nncomp, 4, 1, stream);
-    }
-    if((count++%sliceskip != 0) || (set_tmin == 1 && ttime<tmin_local) || (set_tmax == 1 && ttime>tmax_local)){
-      if(compression_type==COMPRESSED_RLE)FSEEK(stream, 4, SEEK_CUR);
-      FSEEK(stream, nncomp, SEEK_CUR);
-      if(compression_type==COMPRESSED_RLE)FSEEK(stream, 4, SEEK_CUR);
-      continue;
-    }
-    times_local[ns++] = ttime;
-    compindex[ns].offset = compindex[ns - 1].offset + nncomp;
-    compindex[ns - 1].size = nncomp;
-
-    if(compression_type==COMPRESSED_RLE)FSEEK(stream, 4, SEEK_CUR);
-    fread(cd, 1, nncomp, stream);
-    if(compression_type==COMPRESSED_RLE)FSEEK(stream, 4, SEEK_CUR);
-    cd += nncomp;
-    if(ns >= nsliceframes || cd - compressed_data >= ncompressed)break;
-  }
-  fclose(stream);
-  return cd - compressed_data;
-}
-
-/* ------------------ GetSliceCompressedData ------------------------ */
-
-int GetSliceCompressedData(char *file, int compression_type,
-  int set_tmin, int set_tmax, float tmin_local, float tmax_local, int ncompressed, int sliceskip, int nsliceframes,
-  float *times_local, unsigned char *compressed_data, compdata *compindex, float *valmin, float *valmax){
-  int returnval;
-
-  returnval = GetSliceZlibRLEData(file, compression_type, set_tmin, set_tmax, tmin_local, tmax_local, ncompressed, sliceskip, nsliceframes,
-    times_local, compressed_data, compindex, valmin, valmax);
-  return returnval;
-}
-
 #ifdef pp_GPU
 
 /* ------------------ InitSlice3DTexture ------------------------ */
@@ -3300,7 +2907,7 @@ void HideSlices(char *longlabel){
 /* ------------------ ReadSlice ------------------------ */
 
 FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_value, int load_flag, int set_slicecolor, int *errorcode){
-  float *xplt_local, *yplt_local, *zplt_local, offset, qmin, qmax, read_time, total_time;
+  float *xplt_smv, *yplt_smv, *zplt_smv, offset, qmin, qmax, read_time, total_time;
   int blocknumber, error, flag2 = 0;
   slicedata *sd;
   int ntimes_slice_old;
@@ -3326,7 +2933,6 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
   show_slice_average = 0;
   slicefilenumber = ifile;
   assert(slicefilenumber>=0&&slicefilenumber<global_scase.slicecoll.nsliceinfo);
-  slicefilenum = ifile;
   sd = global_scase.slicecoll.sliceinfo+slicefilenumber;
 
   blocknumber = sd->blocknumber;
@@ -3351,12 +2957,8 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
       }
       FREEMEMORY(sd->times);
       FREEMEMORY(sd->slicelevel);
-      FREEMEMORY(sd->compindex);
-      FREEMEMORY(sd->qslicedata_compressed);
-      FREEMEMORY(sd->slicecomplevel);
     }
 
-    slicefilenum = ifile;
 
 // reset slice variables to an unloaded state
 
@@ -3387,7 +2989,6 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
         i = slice_loaded_list[ii];
         sdi = global_scase.slicecoll.sliceinfo + i;
         if(sdi->slicefile_labelindex == slicefile_labelindex){
-          slicefilenum = i;
           flag2 = 1;
           break;
         }
@@ -3400,14 +3001,12 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
           i = slice_loaded_list[ii];
           sdi = global_scase.slicecoll.sliceinfo + i;
           if(sdi->slicefile_labelindex != slicefile_labelindex){
-            slicefilenum = i;
             flag2 = 1;
             break;
           }
         }
       }
       if(flag2 == 0){
-        slicefilenum = 0;
         slicefile_labelindex = 0;
       }
 
@@ -3428,17 +3027,11 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
         }
       }
       if(use_set_slicecolor == 0 || set_slicecolor == SET_SLICECOLOR){
-        if(sd->compression_type == UNCOMPRESSED){
-          UpdateSliceBounds();
-          list_slice_index = slicefile_labelindex;
-          SliceBounds2Glui(slicefile_labelindex);
-          UpdateAllSliceColors(slicefile_labelindex, errorcode);
-        }
-        else{
-          UpdateAllSliceLabels(slicefile_labelindex, errorcode);
-        }
+        UpdateSliceBounds();
+        list_slice_index = slicefile_labelindex;
+        SliceBounds2Glui(slicefile_labelindex);
+        UpdateAllSliceColors(slicefile_labelindex, errorcode);
       }
-      UpdateUnitDefs();
       PrintMemoryInfo;
       CheckMemory;
       return 0;
@@ -3447,21 +3040,10 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
 // load entire slice file (load_flag=LOAD) or
 // load only portion of slice file written to since last time it was loaded (load_flag=RELOAD)
 
-    if(sd->compression_type == UNCOMPRESSED){
-      sd->ntimes_old = sd->ntimes;
-      GetSliceSizes(file, time_frame, &sd->nslicei, &sd->nslicej, &sd->nslicek, &sd->ntimes, tload_step, &error,
-                    use_tload_begin, use_tload_end, global_scase.tload_begin, global_scase.tload_end, &headersize, &framesize);
-    }
-    else if(sd->compression_type != UNCOMPRESSED){
-      if(
-        GetSliceHeader(sd->comp_file, sd->size_file, sd->compression_type,
-          tload_step, use_tload_begin, use_tload_end, global_scase.tload_begin, global_scase.tload_end,
-          &sd->nslicei, &sd->nslicej, &sd->nslicek, &sd->ntimes, &sd->ncompressed, &sd->valmin_slice, &sd->valmax_slice) == 0){
-        ReadSlice("", ifile, time_frame, time_value, UNLOAD, set_slicecolor, &error);
-        *errorcode = 1;
-        return 0;
-      }
-    }
+    sd->ntimes_old = sd->ntimes;
+    GetSliceSizes(file, time_frame, &sd->nslicei, &sd->nslicej, &sd->nslicek, &sd->ntimes, tload_step, &error,
+                  use_tload_begin, use_tload_end, global_scase.tload_begin, global_scase.tload_end, &headersize, &framesize);
+
     if(sd->nslicei != 1 && sd->nslicej != 1 && sd->nslicek != 1){
       sd->slice3d = 1;
       ReadVolSlice = 1;
@@ -3471,7 +3053,7 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
       *errorcode = 1;
       return 0;
     }
-    if(use_tload_begin== 0 &&use_tload_end == 0 && sd->compression_type == UNCOMPRESSED){
+    if(use_tload_begin== 0 &&use_tload_end == 0){
       if(framesize <= 0){
         fprintf(stderr, "*** Error: frame size is 0 in slice file %s . \n", file);
         error = 1;
@@ -3492,30 +3074,7 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
       PRINTF("\nLoading %s(%s)\n", file, sd->label.shortlabel);
     }
     START_TIMER(read_time);
-    if(sd->compression_type != UNCOMPRESSED){
-      int return_code;
-
-      return_code = NewResizeMemory(sd->qslicedata_compressed, sd->ncompressed);
-      if(return_code!=0)return_code = NewResizeMemory(sd->times, sizeof(float)*sd->ntimes);
-      if(return_code != 0)return_code = NewResizeMemory(sd->times_map, sd->ntimes);
-      if(return_code!=0)return_code = NewResizeMemory(sd->compindex, sizeof(compdata)*(1+sd->ntimes));
-      if(return_code==0){
-        ReadSlice("", ifile, time_frame, time_value, UNLOAD, set_slicecolor, &error);
-        *errorcode = 1;
-        return 0;
-      }
-      return_code=GetSliceCompressedData(sd->comp_file, sd->compression_type,
-        use_tload_begin, use_tload_end, global_scase.tload_begin, global_scase.tload_end, sd->ncompressed, tload_step, sd->ntimes,
-        sd->times, sd->qslicedata_compressed, sd->compindex, &sd->globalmin_slice, &sd->globalmax_slice);
-      if(return_code == 0){
-        ReadSlice("", ifile, time_frame, time_value, UNLOAD,  set_slicecolor, &error);
-        *errorcode = 1;
-        return 0;
-      }
-      MakeTimesMap(sd->times, &sd->times_map, sd->ntimes);
-      file_size = sd->ncompressed;
-    }
-    else{
+    {
       int return_val;
 
       return_val = NewResizeMemory(sd->qslicedata, sizeof(float)*(sd->nslicei+1)*(sd->nslicej+1)*(sd->nslicek+1)*sd->ntimes);
@@ -3585,10 +3144,7 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
       for(i=0; i< sd->ntimes; i++){
         qvalptrs[i] = sd->qslicedata + i*data_per_timestep;
       }
-      if(
-        sd->compression_type != UNCOMPRESSED ||
-        TimeAverageData(slice_label, qvalptrs, qvalptrs, ndata, data_per_timestep, sd->times, ntimes_local, slice_average_interval) == 1
-        ){
+      if(TimeAverageData(slice_label, qvalptrs, qvalptrs, ndata, data_per_timestep, sd->times, ntimes_local, slice_average_interval) == 1){
         show_slice_average = 0; // averaging failed
       }
       FREEMEMORY(qvalptrs);
@@ -3604,19 +3160,19 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
     that it does not "interfere" with an adjacent block */
 
     blocknumber = global_scase.slicecoll.sliceinfo[ifile].blocknumber;
-    xplt_local = global_scase.meshescoll.meshinfo[blocknumber].xplt_smv;
-    yplt_local = global_scase.meshescoll.meshinfo[blocknumber].yplt_smv;
-    zplt_local = global_scase.meshescoll.meshinfo[blocknumber].zplt_smv;
+    xplt_smv = global_scase.meshescoll.meshinfo[blocknumber].xplt_smv;
+    yplt_smv = global_scase.meshescoll.meshinfo[blocknumber].yplt_smv;
+    zplt_smv = global_scase.meshescoll.meshinfo[blocknumber].zplt_smv;
 
-    xslicemid = (xplt_local[sd->is1] + xplt_local[sd->is2]) / 2.0;
-    yslicemid = (yplt_local[sd->js1] + yplt_local[sd->js2]) / 2.0;
-    zslicemid = (zplt_local[sd->ks1] + zplt_local[sd->ks2]) / 2.0;
+    xslicemid = (xplt_smv[sd->is1] + xplt_smv[sd->is2]) / 2.0;
+    yslicemid = (yplt_smv[sd->js1] + yplt_smv[sd->js2]) / 2.0;
+    zslicemid = (zplt_smv[sd->ks1] + zplt_smv[sd->ks2]) / 2.0;
 
     sd->sliceoffset = 0.0;
 
     switch(sd->idir){
     case XDIR:
-      offset = sliceoffset_factor*(xplt_local[1] - xplt_local[0]);
+      offset = sliceoffset_factor*(xplt_smv[1] - xplt_smv[0]);
       if(InBlockage(meshi, xslicemid - offset, yslicemid, zslicemid) == 1){
         sd->sliceoffset = offset;
       }
@@ -3627,7 +3183,7 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
       sd->nslicey = sd->ks2 + 1 - sd->ks1;
       break;
     case YDIR:
-      offset = sliceoffset_factor*(yplt_local[1] - yplt_local[0]);
+      offset = sliceoffset_factor*(yplt_smv[1] - yplt_smv[0]);
       if(InBlockage(meshi, xslicemid, yslicemid - offset, zslicemid) == 1){
         sd->sliceoffset = offset;
       }
@@ -3638,7 +3194,7 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
       sd->nslicey = sd->ks2 + 1 - sd->ks1;
       break;
     case ZDIR:
-      offset = sliceoffset_factor*(zplt_local[1] - zplt_local[0]);
+      offset = sliceoffset_factor*(zplt_smv[1] - zplt_smv[0]);
       if(InBlockage(meshi, xslicemid, yslicemid, zslicemid - offset) == 1){
         sd->sliceoffset = offset;
       }
@@ -3655,14 +3211,7 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
 
     sd->nsliceijk = sd->nslicei*sd->nslicej*sd->nslicek;
     sd->nslicetotal = sd->ntimes*sd->nsliceijk;
-    if(sd->compression_type != UNCOMPRESSED){
-      if(NewMemory((void **)&sd->slicecomplevel, sd->nsliceijk * sizeof(unsigned char)) == 0){
-        ReadSlice("", ifile, time_frame, time_value, UNLOAD,  set_slicecolor, &error);
-        *errorcode = 1;
-        return 0;
-      }
-    }
-    else{
+    {
       int return_code;
 
       return_code = NewResizeMemory(sd->slicelevel, sd->nslicetotal*sizeof(int));
@@ -3674,20 +3223,12 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
     }
 
 #ifdef pp_MEMDEBUG
-    if(sd->compression_type == UNCOMPRESSED){
-      assert(ValidPointer(sd->qslicedata, sizeof(float)*sd->nslicetotal));
-    }
+    assert(ValidPointer(sd->qslicedata, sizeof(float)*sd->nslicetotal));
 #endif
   }  /* RESETBOUNDS */
 
      // convert slice data into color indices
 
-  if(sd->compression_type == UNCOMPRESSED){
-  }
-  else{
-    qmin = sd->valmin_slice;
-    qmax = sd->valmax_slice;
-  }
   CheckMemory;
 
   sd->loaded = 1;
@@ -3751,16 +3292,13 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
     }
 #define BOUND_PERCENTILE_DRAW          120
     GLUIHVACSliceBoundsCPP_CB(BOUND_PERCENTILE_DRAW);
-    colorbar_slice_min = qmin;
-    colorbar_slice_max = qmax;
-    UpdateUnitDefs();
     UpdateTimes();
     CheckMemory;
 
     //*** comment out following line to prevent crash when loading a slice when particles are loaded
     //if(load_flag!=RESETBOUNDS)update_research_mode=1;
     if(use_set_slicecolor==0||set_slicecolor==SET_SLICECOLOR){
-      if(sd->compression_type==UNCOMPRESSED){
+      {
         int i;
 
         for(i = 0; i<global_scase.slicecoll.nsliceinfo; i++){
@@ -3781,24 +3319,8 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
           SetSliceColors(qmin, qmax, slicei, 0, errorcode);
         }
       }
-      else{
-        boundsdata *sb;
-
-        sb = slicebounds + slicefile_labelindex;
-        sb->data_valmin = qmin;
-        sb->data_valmax = qmax;
-
-        UpdateAllSliceLabels(slicefile_labelindex, errorcode);
-        MakeColorLabels(sb->colorlabels, sb->colorvalues, qmin, qmax, global_scase.nrgb);
-      }
     }
-    if(sd->compression_type == COMPRESSED_ZLIB){
-      int ii;
 
-      for(ii = 0; ii < 256; ii++){
-        sd->qval256[ii] = (qmin * (255 - ii) + qmax * ii) / 255;
-      }
-    }
     if(strcmp(sd->label.shortlabel,"FED")==0){
       colorbardata *cb;
 
@@ -3835,7 +3357,7 @@ FILE_SIZE ReadSlice(const char *file, int ifile, int time_frame, float *time_val
     }
     CheckMemory;
 #ifdef pp_MEMDEBUG
-    if(sd->compression_type==UNCOMPRESSED&&sd->slice_filetype!=SLICE_GEOM){
+    if(sd->slice_filetype!=SLICE_GEOM){
       assert(ValidPointer(sd->qslicedata, sizeof(float)*sd->nslicei*sd->nslicej*sd->nslicek*sd->ntimes));
     }
     CheckMemory;
@@ -4029,7 +3551,7 @@ void DrawGSliceDataGpu(slicedata *slicei){
 /* ------------------ DrawVolSliceCellFaceCenter ------------------------ */
 
 void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, int js2, int ks1, int ks2, int slicedir){
-  float *xplt, *yplt, *zplt;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int plotx, ploty, plotz;
   int ibar, jbar;
   char *iblank_cell, *iblank_embed;
@@ -4053,9 +3575,9 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
     valmax = 1.0;
   }
 
-  xplt = meshi->xplt_smv;
-  yplt = meshi->yplt_smv;
-  zplt = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   if(sd->slice3d == 1){
     plotx = meshi->iplotx_all[iplotx_all];
     ploty = meshi->iploty_all[iploty_all];
@@ -4097,7 +3619,7 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
 
     xindex = plotx + 1 - incx - iimin + sd->is1;
     plotxm1 = MAX(plotx-1, 0);
-    constval = (xplt[plotx] + xplt[plotxm1])/2.0 + SCALE2SMV(slice_dz);
+    constval = (xplt_smv[plotx] + xplt_smv[plotxm1])/2.0 + SCALE2SMV(slice_dz);
 
     glBegin(GL_TRIANGLES);
     maxj = MAX(js2, js1 + 1);
@@ -4106,8 +3628,8 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
       int k;
       float y3;
 
-      yy1 = yplt[j];
-      y3 = yplt[j + 1];
+      yy1 = yplt_smv[j];
+      y3 = yplt_smv[j + 1];
       // val(i,j,k) = di*nj*nk + dj*nk + dk
       for(k = ks1; k<ks2; k++){
         int index_cell;
@@ -4129,8 +3651,8 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
 
         index_cell = IJK_SLICE(xindex, j+1, k+1);
         i33 = SLICECOLOR(index_cell);
-        z1 = zplt[k];
-        z3 = zplt[k + 1];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k + 1];
         /*
         n+1 (y1,z3) n2+1 (y3,z3)
         n (y1,z1)     n2 (y3,z1)
@@ -4159,7 +3681,7 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
 
     yindex = ploty + 1 - incy;
 
-    constval = (yplt[ploty] + yplt[ploty - 1])/2.0 + SCALE2SMV(slice_dz);
+    constval = (yplt_smv[ploty] + yplt_smv[ploty - 1])/2.0 + SCALE2SMV(slice_dz);
 
     glBegin(GL_TRIANGLES);
     maxi = MAX(is2, is1 + 1);
@@ -4169,8 +3691,8 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
       float x1, x3;
       int k;
 
-      x1 = xplt[i];
-      x3 = xplt[i + 1];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i + 1];
       for(k = ks1; k<ks2; k++){
         int i33;
         float z1, z3;
@@ -4189,8 +3711,8 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
 //        index_cell = (i+incx-sd->is1)*sd->nslicej*sd->nslicek + (ploty+1-incy-sd->js1)*sd->nslicek + k+1-sd->ks1;
         index_cell = IJK_SLICE(i+incx, yindex, k+1);
         i33 = SLICECOLOR(index_cell);
-        z1 = zplt[k];
-        z3 = zplt[k + 1];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k + 1];
         /*
         n+1 (x1,z3)   n2+1 (x3,z3)
         n (x1,z1)     n2 (x3,z1)
@@ -4219,7 +3741,7 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
     int maxi;
     int zindex;
 
-    constval = (zplt[plotz] + zplt[plotz - 1]) / 2.0 + SCALE2SMV(slice_dz);
+    constval = (zplt_smv[plotz] + zplt_smv[plotz - 1]) / 2.0 + SCALE2SMV(slice_dz);
 
     zindex = plotz+1-incz;
 
@@ -4229,8 +3751,8 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
       float x1, x3;
       int j;
 
-      x1 = xplt[i];
-      x3 = xplt[i + 1];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i + 1];
       for(j = js1; j<js2; j++){
         int index_cell;
         int i33;
@@ -4250,8 +3772,8 @@ void DrawVolSliceCellFaceCenter(const slicedata *sd, int is1, int is2, int js1, 
 //        index_cell = (i+1-sd->is1)*sd->nslicej*sd->nslicek + (j+incy-sd->js1)*sd->nslicek + plotz+1-incz-sd->ks1;
         index_cell = IJK_SLICE(i+1, j+incy, zindex);
         i33 = SLICECOLOR(index_cell);
-        yy1 = yplt[j];
-        y3 = yplt[j + 1];
+        yy1 = yplt_smv[j];
+        y3 = yplt_smv[j + 1];
         /*
         n+nk (x1,y3)   n2+nk (x3,y3)
         n (x1,y1)      n2 (x3,y1)
@@ -4281,16 +3803,16 @@ void DrawVolSliceValues(slicedata *sd){
   int i11;
   float constval, x1, yy1, z1;
   meshdata *meshi;
-  float *xplttemp, *yplttemp, *zplttemp;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int plotx, ploty, plotz;
   char *iblank;
   int nx, ny, nxy;
   float *rgb_ptr;
 
   meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
-  xplttemp = meshi->xplt_smv;
-  yplttemp = meshi->yplt_smv;
-  zplttemp = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
 
   if(sd->slice3d == 1){
     plotx = meshi->iplotx_all[iplotx_all];
@@ -4311,13 +3833,13 @@ void DrawVolSliceValues(slicedata *sd){
   if((sd->slice3d == 1 && plotx >= 0 && visx_all == 1) || (sd->slice3d == 0 && sd->idir == XDIR)){
     int maxj;
 
-    constval = xplttemp[plotx] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = xplt_smv[plotx] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     maxj = sd->js2;
     if(sd->js1 + 1 > maxj)maxj = sd->js1 + 1;
     for(j = sd->js1; j < maxj + 1; j += slice_skipy){
       n = (j - sd->js1)*sd->nslicek - slice_skipy;
       n += (plotx - sd->is1)*sd->nslicej*sd->nslicek;
-      yy1 = yplttemp[j];
+      yy1 = yplt_smv[j];
       for(k = sd->ks1; k < sd->ks2 + 1; k += slice_skipz){
         n += slice_skipz;
         if(color_vector_black == 0 && show_node_slices_and_vectors == 0){
@@ -4344,7 +3866,7 @@ void DrawVolSliceValues(slicedata *sd){
         }
         if(rgb_ptr[3]<0.5)continue;
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         float val;
         val = GET_VAL_N(sd, n);
         Output3Val(constval, yy1, z1, val);
@@ -4355,14 +3877,14 @@ void DrawVolSliceValues(slicedata *sd){
   if((sd->slice3d == 1 && ploty >= 0 && visy_all == 1) || (sd->slice3d == 0 && sd->idir == YDIR)){
     int maxi;
 
-    constval = yplttemp[ploty] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = yplt_smv[ploty] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     maxi = sd->is1 + sd->nslicei - 1;
     if(sd->is1 + 1 > maxi)maxi = sd->is1 + 1;
     for(i = sd->is1; i < maxi + 1; i += slice_skipx){
       n = (i - sd->is1)*sd->nslicej*sd->nslicek - slice_skipx;
       n += (ploty - sd->js1)*sd->nslicek;
 
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
 
       for(k = sd->ks1; k < sd->ks2 + 1; k += slice_skipz){
         n += slice_skipz;
@@ -4390,7 +3912,7 @@ void DrawVolSliceValues(slicedata *sd){
         }
         if(rgb_ptr[3]<0.5)continue;
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         float val;
         val = GET_VAL_N(sd, n);
         Output3Val(x1, constval, z1, val);
@@ -4401,14 +3923,14 @@ void DrawVolSliceValues(slicedata *sd){
   if((sd->slice3d == 1 && plotz >= 0 && visz_all == 1) || (sd->slice3d == 0 && sd->idir == ZDIR)){
     int maxi;
 
-    constval = zplttemp[plotz] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = zplt_smv[plotz] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     maxi = sd->is1 + sd->nslicei - 1;
     if(sd->is1 + 1 > maxi)maxi = sd->is1 + 1;
     for(i = sd->is1; i < maxi + 1; i += slice_skipx){
       n = (i - sd->is1)*sd->nslicej*sd->nslicek - slice_skipx*sd->nslicek;
       n += (plotz - sd->ks1);
 
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       for(j = sd->js1; j < sd->js2 + 1; j += slice_skipy){
         n += slice_skipy*sd->nslicek;
         if(color_vector_black == 0 && show_node_slices_and_vectors == 0){
@@ -4435,7 +3957,7 @@ void DrawVolSliceValues(slicedata *sd){
         }
         if(rgb_ptr[3]<0.5)continue;
 
-        yy1 = yplttemp[j];
+        yy1 = yplt_smv[j];
         float val;
         val = GET_VAL_N(sd, n);
         Output3Val(x1, yy1, constval, val);
@@ -4448,7 +3970,7 @@ void DrawVolSliceValues(slicedata *sd){
 /* ------------------ DrawVolSliceCellValues ------------------------ */
 
 void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
-  float *xplt, *yplt, *zplt;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int plotx, ploty, plotz;
   int ibar, jbar;
   char *iblank_cell, *iblank_embed;
@@ -4459,9 +3981,9 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
 
   meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
 
-  xplt = meshi->xplt_smv;
-  yplt = meshi->yplt_smv;
-  zplt = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   if(sd->slice3d == 1){
     plotx = meshi->iplotx_all[iplotx_all];
     ploty = meshi->iploty_all[iploty_all];
@@ -4497,7 +4019,7 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
     xindex = plotx + 1 - incx - iimin + sd->is1;
 
     plotxm1 = MAX(plotx-1, 0);
-    constval = (xplt[plotx] + xplt[plotxm1]) / 2.0 + SCALE2SMV(slice_dz);
+    constval = (xplt_smv[plotx] + xplt_smv[plotxm1]) / 2.0 + SCALE2SMV(slice_dz);
 
     if(show_slice_values[0]==1||show_slice_values[1]==1||show_slice_values[2]==1){
       maxj = sd->js2;
@@ -4508,8 +4030,8 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
         float yy1, y3;
         int k;
 
-        yy1 = yplt[j];
-        y3 = yplt[j + 1];
+        yy1 = yplt_smv[j];
+        y3 = yplt_smv[j + 1];
         // val(i,j,k) = di*nj*nk + dj*nk + dk
         for(k = sd->ks1; k<sd->ks2; k++){
           float val;
@@ -4526,8 +4048,8 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
             if(show_slice_values[IN_GAS_GLUI]==0   && in_gas==1)continue;
           }
           if(skip_slice_in_embedded_mesh == 1 && iblank_embed != NULL&&iblank_embed[IJKCELL(plotx, j, k)] == EMBED_YES)continue;
-          z1 = zplt[k];
-          z3 = zplt[k + 1];
+          z1 = zplt_smv[k];
+          z3 = zplt_smv[k + 1];
           /*
           n+1 (y1,z3) n2+1 (y3,z3)
           n (y1,z1)     n2 (y3,z1)
@@ -4549,7 +4071,7 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
 
     yindex = ploty + 1 - incy;
 
-    constval = (yplt[ploty] + yplt[ploty - 1]) / 2.0 + SCALE2SMV(slice_dz);
+    constval = (yplt_smv[ploty] + yplt_smv[ploty - 1]) / 2.0 + SCALE2SMV(slice_dz);
 
     if(show_slice_values[0]==1||show_slice_values[1]==1||show_slice_values[2]==1){
       maxi = sd->is1 + sd->nslicei - 1;
@@ -4560,8 +4082,8 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
         float x1, x3;
         int k;
 
-        x1 = xplt[i];
-        x3 = xplt[i + 1];
+        x1 = xplt_smv[i];
+        x3 = xplt_smv[i + 1];
         for(k = sd->ks1; k<sd->ks2; k++){
           float val;
           int index_cell;
@@ -4580,8 +4102,8 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
 
 //          index_cell = (i+incx-sd->is1)*sd->nslicej*sd->nslicek + (ploty+1-incy-sd->js1)*sd->nslicek + k+1-sd->ks1;
           index_cell = IJK_SLICE(i+incx, yindex, k+1);
-          z1 = zplt[k];
-          z3 = zplt[k + 1];
+          z1 = zplt_smv[k];
+          z3 = zplt_smv[k + 1];
           /*
           n+1 (x1,z3)   n2+1 (x3,z3)
           n (x1,z1)     n2 (x3,z1)
@@ -4599,7 +4121,7 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
     int i;
     int maxi;
 
-    constval = (zplt[plotz] + zplt[plotz - 1]) / 2.0 + SCALE2SMV(slice_dz);
+    constval = (zplt_smv[plotz] + zplt_smv[plotz - 1]) / 2.0 + SCALE2SMV(slice_dz);
 
     if(show_slice_values[0]==1||show_slice_values[1]==1||show_slice_values[2]==1){
       maxi = sd->is1 + sd->nslicei - 1;
@@ -4613,8 +4135,8 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
         float x1, x3;
         int j;
 
-        x1 = xplt[i];
-        x3 = xplt[i + 1];
+        x1 = xplt_smv[i];
+        x3 = xplt_smv[i + 1];
         for(j = sd->js1; j<sd->js2; j++){
           float val;
           int index_cell;
@@ -4633,8 +4155,8 @@ void DrawVolSliceCellFaceCenterValues(const slicedata *sd){
 
 //          index_cell = (i+1-sd->is1)*sd->nslicej*sd->nslicek + (j+incy-sd->js1)*sd->nslicek + plotz+1-incz-sd->ks1;
           index_cell = IJK_SLICE(i+1, j+incy, zindex);
-          yy1 = yplt[j];
-          y3 = yplt[j + 1];
+          yy1 = yplt_smv[j];
+          y3 = yplt_smv[j + 1];
           /*
           n+nk (x1,y3)   n2+nk (x3,y3)
           n (x1,y1)      n2 (x3,y1)
@@ -4659,7 +4181,7 @@ void DrawVolSliceTerrain(const slicedata *sd){
   float r11, r31, r13, r33;
   float x1, x3, yy1, y3;
 
-  float *xplt, *yplt;
+  float *xplt_fds, *yplt_fds;
   int plotz;
   int nycell;
   meshdata *meshi;
@@ -4669,8 +4191,8 @@ void DrawVolSliceTerrain(const slicedata *sd){
   if(meshi->in_frustum == 0)return;
   nycell = meshi->jbar;
 
-  xplt = meshi->xplt_fds;
-  yplt = meshi->yplt_fds;
+  xplt_fds = meshi->xplt_fds;
+  yplt_fds = meshi->yplt_fds;
 
   if(sd->slice3d == 1){
     plotz = meshi->iplotz_all[iplotz_all];
@@ -4726,8 +4248,8 @@ void DrawVolSliceTerrain(const slicedata *sd){
       i2 = MIN(i+slice_skip, maxi);
       if(plotz<sd->ks1)break;
       if(plotz >= sd->ks1 + sd->nslicek)break;
-      x1 = xplt[i];
-      x3 = xplt[i2];
+      x1 = xplt_fds[i];
+      x3 = xplt_fds[i2];
 
       for(j = sd->js1; j<sd->js2; j += slice_skip){
         int j2;
@@ -4759,8 +4281,8 @@ void DrawVolSliceTerrain(const slicedata *sd){
         z13 = terrain_zmin+geom_vert_exag*(z13-terrain_zmin);
         z33 = terrain_zmin+geom_vert_exag*(z33-terrain_zmin);
 
-        yy1 = yplt[j];
-        y3 = yplt[j2];
+        yy1 = yplt_fds[j];
+        y3 = yplt_fds[j2];
 
         float v11, v31, v13, v33;
 
@@ -4804,7 +4326,7 @@ void DrawVolAllSlicesTextureDiag(const slicedata *sd, int direction){
   float r11, r31, r13, r33;
   float x1, x3, yy1, y3, z1, z3;
 
-  float *xplt, *yplt, *zplt;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int ibar, jbar;
   int nx, ny, nxy;
   char *c_iblank_x, *c_iblank_y;
@@ -4815,9 +4337,9 @@ void DrawVolAllSlicesTextureDiag(const slicedata *sd, int direction){
   if(sd->slice3d == 1 && visx_all == 0 && visy_all == 0 && visz_all == 0)return;
   meshi = global_scase.meshescoll.meshinfo+sd->blocknumber;
 
-  xplt = meshi->xplt_smv;
-  yplt = meshi->yplt_smv;
-  zplt = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   ibar = meshi->ibar;
   jbar = meshi->jbar;
   c_iblank_x = meshi->c_iblank_x;
@@ -4859,11 +4381,11 @@ void DrawVolAllSlicesTextureDiag(const slicedata *sd, int direction){
         n2 = VALIJK(i+1, j+1, -1);
 
         // val(i,j,k) = di*nj*nk + dj*nk + dk
-        x1 = xplt[i];
-        x3 = xplt[i+1];
+        x1 = xplt_smv[i];
+        x3 = xplt_smv[i+1];
         xmid = (x1+x3)/2.0;
-        yy1 = yplt[j];
-        y3 = yplt[j+1];
+        yy1 = yplt_smv[j];
+        y3 = yplt_smv[j+1];
         ymid = (yy1 + y3)/2.0;
 
         ijk = IJK(i, j, -1);
@@ -4880,8 +4402,8 @@ void DrawVolAllSlicesTextureDiag(const slicedata *sd, int direction){
           r33 = (float)sd->iqsliceframe[n2 + 1] / 255.0;
           rmid = (r11 + r31 + r13 + r33) / 4.0;
 
-          z1 = zplt[k];
-          z3 = zplt[k+1];
+          z1 = zplt_smv[k];
+          z3 = zplt_smv[k+1];
           zmid = (z1 + z3) / 2.0;
         /*
         n+1 (y1,z3) n2+1 (y3,z3)
@@ -4931,11 +4453,11 @@ void DrawVolAllSlicesTextureDiag(const slicedata *sd, int direction){
         n2 = VALIJK(i+1, j-1, -1);
 
         // val(i,j,k) = di*nj*nk + dj*nk + dk
-        x1 = xplt[i];
-        x3 = xplt[i+1];
+        x1 = xplt_smv[i];
+        x3 = xplt_smv[i+1];
         xmid = (x1 + x3)/2.0;
-        yy1 = yplt[j];
-        y3 = yplt[j-1];
+        yy1 = yplt_smv[j];
+        y3 = yplt_smv[j-1];
         ymid = (yy1 + y3)/2.0;
         ijk = IJK(i,j,-1);
 
@@ -4950,8 +4472,8 @@ void DrawVolAllSlicesTextureDiag(const slicedata *sd, int direction){
           r33 = (float)sd->iqsliceframe[n2 + 1] / 255.0;
           rmid = (r11 + r31 + r13 + r33) / 4.0;
 
-          z1 = zplt[k];
-          z3 = zplt[k + 1];
+          z1 = zplt_smv[k];
+          z3 = zplt_smv[k + 1];
           zmid = (z1 + z3) / 2.0;
 
         /*
@@ -4992,7 +4514,7 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
   float r11, r31, r13, r33;
   float constval, x1, x3, yy1, y3, z1, z3;
 
-  float *xplt, *yplt, *zplt;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int ibar, jbar;
   int nx, ny, nxy;
   char *c_iblank_x, *c_iblank_y, *c_iblank_z;
@@ -5012,9 +4534,9 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
   if(sd->slice3d == 1 && visx_all == 0 && visy_all == 0 && visz_all == 0)return;
   meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
 
-  xplt = meshi->xplt_smv;
-  yplt = meshi->yplt_smv;
-  zplt = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   if(sd->slice3d == 1){
     plotx = meshi->iplotx_all[iplotx_all];
     if(plotx>=0)plotx = CLAMP(plotx, sd->iis1, sd->iis2);
@@ -5054,7 +4576,7 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
   if(doit == 1){
     int maxj;
 
-    constval = xplt[plotx] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = xplt_smv[plotx] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     glBegin(GL_TRIANGLES);
     maxj = MAX(js2, js1 + 1);
     for(j = js1; j<maxj; j+=slice_skipy){
@@ -5062,8 +4584,8 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
       int j2;
 
       j2 = MIN(j+slice_skipy, js2);
-      yy1 = yplt[j];
-      y3 = yplt[j2];
+      yy1 = yplt_smv[j];
+      y3 = yplt_smv[j2];
       ymid = (yy1 + y3) / 2.0;
 
       // val(i,j,k) = di*nj*nk + dj*nk + dk
@@ -5098,8 +4620,8 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
 
         rmid = (r11 + r31 + r13 + r33) / 4.0;
 
-        z1 = zplt[k];
-        z3 = zplt[k2];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k2];
         zmid = (z1 + z3) / 2.0;
 
         /*
@@ -5139,7 +4661,7 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
     int maxi;
     int istart, iend;
 
-    constval = yplt[ploty]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = yplt_smv[ploty]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     glBegin(GL_TRIANGLES);
     maxi = MAX(is1 + 1, is2);
     istart = is1;
@@ -5152,8 +4674,8 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
 
       i2 = MIN(i+slice_skipx, iend);
 
-      x1 = xplt[i];
-      x3 = xplt[i2];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i2];
       xmid = (x1 + x3) / 2.0;
 
       kmin = ks1;
@@ -5189,8 +4711,8 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
 
         rmid = (r11 + r31 + r13 + r33) / 4.0;
 
-        z1 = zplt[k];
-        z3 = zplt[k2];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k2];
         zmid = (z1 + z3) / 2.0;
 
         /*
@@ -5231,7 +4753,7 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
   if(doit == 1){
     int maxi;
 
-    constval = zplt[plotz] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = zplt_smv[plotz] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     glBegin(GL_TRIANGLES);
 
     maxi = MAX(is1 + 1, is2);
@@ -5241,8 +4763,8 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
 
       i2 = MIN(i+slice_skipx, maxi);
 
-      x1 = xplt[i];
-      x3 = xplt[i2];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i2];
       xmid = (x1 + x3) / 2.0;
 
       for(j = js1; j<js2; j+=slice_skipy){
@@ -5276,8 +4798,8 @@ void DrawVolSliceTexture(const slicedata *sd, int is1, int is2, int js1, int js2
 
         rmid = (r11 + r31 + r13 + r33) / 4.0;
 
-        yy1 = yplt[j];
-        y3 = yplt[j2];
+        yy1 = yplt_smv[j];
+        y3 = yplt_smv[j2];
         ymid = (yy1 + y3) / 2.0;
 
         /*
@@ -5320,7 +4842,7 @@ void DrawVolSliceLines(const slicedata *sd){
   int i, j, k;
   float constval, x1, x3, yy1, y3, z1, z3;
 
-  float *xplt, *yplt, *zplt;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int ibar, jbar;
   int nx, ny, nxy;
   char *c_iblank_x, *c_iblank_y, *c_iblank_z;
@@ -5342,9 +4864,9 @@ void DrawVolSliceLines(const slicedata *sd){
     valmin = 0.0;
     valmax = 1.0;
   }
-  xplt = meshi->xplt_smv;
-  yplt = meshi->yplt_smv;
-  zplt = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   if(sd->slice3d==1){
     plotx = meshi->iplotx_all[iplotx_all];
     ploty = meshi->iploty_all[iploty_all];
@@ -5379,7 +4901,7 @@ void DrawVolSliceLines(const slicedata *sd){
   if(draw_x_slice==1){
     int maxj;
 
-    constval = xplt[plotx]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = xplt_smv[plotx]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     maxj = sd->js2;
     if(sd->js1+1>maxj){
       maxj = sd->js1+1;
@@ -5388,8 +4910,8 @@ void DrawVolSliceLines(const slicedata *sd){
       int j2;
 
       j2 = MIN(j+slice_skipy, sd->js2);
-      yy1 = yplt[j];
-      y3 = yplt[j2];
+      yy1 = yplt_smv[j];
+      y3 = yplt_smv[j2];
 
       // val(i,j,k) = di*nj*nk + dj*nk + dk
       for(k = sd->ks1; k<sd->ks2; k += slice_skipz){
@@ -5432,8 +4954,8 @@ void DrawVolSliceLines(const slicedata *sd){
           slice_color33 = rgb_slice + val[2];
           slice_color31 = rgb_slice + val[3];
         }
-        z1 = zplt[k];
-        z3 = zplt[k2];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k2];
 
         /*
         n+1 (y1,z3) n2+1 (y3,z3)
@@ -5468,7 +4990,7 @@ void DrawVolSliceLines(const slicedata *sd){
     int maxi;
     int istart, iend;
 
-    constval = yplt[ploty]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = yplt_smv[ploty]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     maxi = sd->is1+sd->nslicei-1;
     if(sd->is1+1>maxi){
       maxi = sd->is1+1;
@@ -5482,8 +5004,8 @@ void DrawVolSliceLines(const slicedata *sd){
 
       i2 = MIN(i+slice_skipx, iend);
 
-      x1 = xplt[i];
-      x3 = xplt[i2];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i2];
 
       kmin = sd->ks1;
       kmax = sd->ks2;
@@ -5503,8 +5025,8 @@ void DrawVolSliceLines(const slicedata *sd){
           }
           if(skip_slice_in_embedded_mesh==1&&iblank_embed!=NULL&&iblank_embed[IJK(i, ploty, k)]==EMBED_YES)continue;
         }
-        z1 = zplt[k];
-        z3 = zplt[k2];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k2];
 
         if(in_gas==1&&show_slice_shaded[IN_GAS_GLUI]==1){
           slice_color   = foregroundcolor;
@@ -5563,7 +5085,7 @@ void DrawVolSliceLines(const slicedata *sd){
   if(draw_z_slice==1){
     int maxi;
 
-    constval = zplt[plotz]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = zplt_smv[plotz]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
 
     maxi = sd->is1+sd->nslicei-1;
     if(sd->is1+1>maxi){
@@ -5575,8 +5097,8 @@ void DrawVolSliceLines(const slicedata *sd){
 
       i2 = MIN(i+slice_skipx, sd->is2);
 
-      x1 = xplt[i];
-      x3 = xplt[i2];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i2];
 
       for(j = sd->js1; j<sd->js2; j += slice_skipy){
         int j2;
@@ -5592,8 +5114,8 @@ void DrawVolSliceLines(const slicedata *sd){
           }
           if(skip_slice_in_embedded_mesh==1&&iblank_embed!=NULL&&iblank_embed[IJK(i, j, plotz)]==EMBED_YES)continue;
         }
-        yy1 = yplt[j];
-        y3 = yplt[j2];
+        yy1 = yplt_smv[j];
+        y3 = yplt_smv[j2];
 
 #define IND_SLICEZ(II,JJ) II*sd->nslicej*sd->nslicek + JJ*slice_skipy*sd->nslicek
 
@@ -5657,7 +5179,7 @@ void DrawVolSliceVerts(const slicedata *sd){
   int i, j, k;
   float constval, x1, x3, yy1, y3, z1, z3;
 
-  float *xplt, *yplt, *zplt;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int ibar, jbar;
   int nx, ny, nxy;
   char *c_iblank_x, *c_iblank_y, *c_iblank_z;
@@ -5679,9 +5201,9 @@ void DrawVolSliceVerts(const slicedata *sd){
     valmin = 0.0;
     valmax = 1.0;
   }
-  xplt = meshi->xplt_smv;
-  yplt = meshi->yplt_smv;
-  zplt = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   if(sd->slice3d==1){
     plotx = meshi->iplotx_all[iplotx_all];
     ploty = meshi->iploty_all[iploty_all];
@@ -5716,7 +5238,7 @@ void DrawVolSliceVerts(const slicedata *sd){
   if(draw_x_slice==1){
     int maxj;
 
-    constval = xplt[plotx]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = xplt_smv[plotx]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     maxj = sd->js2;
     if(sd->js1+1>maxj){
       maxj = sd->js1+1;
@@ -5725,8 +5247,8 @@ void DrawVolSliceVerts(const slicedata *sd){
       int j2;
 
       j2 = MIN(j+slice_skipy, sd->js2);
-      yy1 = yplt[j];
-      y3 = yplt[j2];
+      yy1 = yplt_smv[j];
+      y3 = yplt_smv[j2];
 
       // val(i,j,k) = di*nj*nk + dj*nk + dk
       for(k = sd->ks1; k<sd->ks2; k += slice_skipz){
@@ -5768,8 +5290,8 @@ void DrawVolSliceVerts(const slicedata *sd){
           slice_color33 = rgb_slice + val[2];
           slice_color31 = rgb_slice + val[3];
         }
-        z1 = zplt[k];
-        z3 = zplt[k2];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k2];
 
         /*
         n+1 (y1,z3) n2+1 (y3,z3)
@@ -5796,7 +5318,7 @@ void DrawVolSliceVerts(const slicedata *sd){
     int maxi;
     int istart, iend;
 
-    constval = yplt[ploty]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = yplt_smv[ploty]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     maxi = sd->is1+sd->nslicei-1;
     if(sd->is1+1>maxi){
       maxi = sd->is1+1;
@@ -5810,8 +5332,8 @@ void DrawVolSliceVerts(const slicedata *sd){
 
       i2 = MIN(i+slice_skipx, iend);
 
-      x1 = xplt[i];
-      x3 = xplt[i2];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i2];
 
       kmin = sd->ks1;
       kmax = sd->ks2;
@@ -5831,8 +5353,8 @@ void DrawVolSliceVerts(const slicedata *sd){
           }
           if(skip_slice_in_embedded_mesh==1&&iblank_embed!=NULL&&iblank_embed[IJK(i, ploty, k)]==EMBED_YES)continue;
         }
-        z1 = zplt[k];
-        z3 = zplt[k2];
+        z1 = zplt_smv[k];
+        z3 = zplt_smv[k2];
 
         if(in_gas==1&&show_slice_shaded[IN_GAS_GLUI]==1){
           slice_color = foregroundcolor;
@@ -5883,7 +5405,7 @@ void DrawVolSliceVerts(const slicedata *sd){
   if(draw_z_slice==1){
     int maxi;
 
-    constval = zplt[plotz]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = zplt_smv[plotz]+offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
 
     maxi = sd->is1+sd->nslicei-1;
     if(sd->is1+1>maxi){
@@ -5895,8 +5417,8 @@ void DrawVolSliceVerts(const slicedata *sd){
 
       i2 = MIN(i+slice_skipx, sd->is2);
 
-      x1 = xplt[i];
-      x3 = xplt[i2];
+      x1 = xplt_smv[i];
+      x3 = xplt_smv[i2];
 
       for(j = sd->js1; j<sd->js2; j += slice_skipy){
         int j2;
@@ -5912,8 +5434,8 @@ void DrawVolSliceVerts(const slicedata *sd){
           }
           if(skip_slice_in_embedded_mesh==1&&iblank_embed!=NULL&&iblank_embed[IJK(i, j, plotz)]==EMBED_YES)continue;
         }
-        yy1 = yplt[j];
-        y3 = yplt[j2];
+        yy1 = yplt_smv[j];
+        y3 = yplt_smv[j2];
 
         if(in_gas==1&&show_slice_shaded[IN_GAS_GLUI]==1){
           slice_color = foregroundcolor;
@@ -5966,14 +5488,14 @@ void DrawVolSliceVerts(const slicedata *sd){
 void ComputeOpacityCorrections(meshdata *meshi, float *xyz0, float *normal){
   int k, nx, ny, nz;
   float *opacity_adjustments;
-  float *xplt, *yplt, *zplt;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
 
   nx = meshi->ibar+1;
   ny = meshi->jbar+1;
   nz = meshi->kbar+1;
-  xplt = meshi->xplt_smv;
-  yplt = meshi->yplt_smv;
-  zplt = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   opacity_adjustments = meshi->opacity_adjustments;
   if(opacity_adjustments==NULL){
     NewMemory((void **)&opacity_adjustments, nx*ny*nz*sizeof(float));
@@ -5983,17 +5505,17 @@ void ComputeOpacityCorrections(meshdata *meshi, float *xyz0, float *normal){
     int j;
     float xyz[3];
 
-    xyz[2] = zplt[k]-xyz0[2];
+    xyz[2] = zplt_smv[k]-xyz0[2];
 
     for(j = 0; j<ny; j++){
       int i;
 
-      xyz[1] = yplt[j]-xyz0[1];
+      xyz[1] = yplt_smv[j]-xyz0[1];
 
       for(i = 0; i<nx; i++){
         float dist, xyzproj;
 
-        xyz[0] = xplt[i]-xyz0[0];
+        xyz[0] = xplt_smv[i]-xyz0[0];
 
         dist = NORM3(xyz);
         xyzproj = DOT3(xyz, normal);
@@ -6105,7 +5627,7 @@ int GetSliceOffsetGeom(slicedata *sd, float *xyz, float *device_xyz){
 
 int GetSliceOffsetReg(slicedata *sd, float *xyz, float *device_xyz){
   meshdata *slicemesh;
-  float *xplt, *yplt, *zplt;
+  float *xplt_fds, *yplt_fds, *zplt_fds;
   int plotx, ploty, plotz;
   int i, j, k, ii;
   int ibar, jbar, kbar;
@@ -6114,9 +5636,9 @@ int GetSliceOffsetReg(slicedata *sd, float *xyz, float *device_xyz){
 
   memcpy(device_xyz, xyz, 3*sizeof(float));
   slicemesh = global_scase.meshescoll.meshinfo+sd->blocknumber;
-  xplt = slicemesh->xplt_fds;
-  yplt = slicemesh->yplt_fds;
-  zplt = slicemesh->zplt_fds;
+  xplt_fds = slicemesh->xplt_fds;
+  yplt_fds = slicemesh->yplt_fds;
+  zplt_fds = slicemesh->zplt_fds;
   if(sd->slice3d==0){
     plotx = sd->is1;
     ploty = sd->js1;
@@ -6137,19 +5659,19 @@ int GetSliceOffsetReg(slicedata *sd, float *xyz, float *device_xyz){
   j=0;
   k=0;
   for(ii=0; ii<nx; ii++){
-    if((ii!=nx-1&&xplt[ii]<=xyz[0]&&xyz[0]<xplt[ii+1])||(ii == nx-1&&xyz[0]==xplt[nx-1])){
+    if((ii!=nx-1&&xplt_fds[ii]<=xyz[0]&&xyz[0]<xplt_fds[ii+1])||(ii == nx-1&&xyz[0]==xplt_fds[nx-1])){
       i=ii;
       break;
     }
   }
   for(ii=0; ii<ny; ii++){
-    if((ii!=ny-1&&yplt[ii]<=xyz[1]&&xyz[1]<yplt[ii+1])||(ii == ny-1&&xyz[1]==yplt[ny-1])){
+    if((ii!=ny-1&&yplt_fds[ii]<=xyz[1]&&xyz[1]<yplt_fds[ii+1])||(ii == ny-1&&xyz[1]==yplt_fds[ny-1])){
       j=ii;
       break;
     }
   }
   for(ii=0; ii<nz; ii++){
-    if((ii!=nz-1&&zplt[ii]<=xyz[2]&&xyz[2]<zplt[ii+1])||(ii == nz-1&&xyz[2]==zplt[nz-1])){
+    if((ii!=nz-1&&zplt_fds[ii]<=xyz[2]&&xyz[2]<zplt_fds[ii+1])||(ii == nz-1&&xyz[2]==zplt_fds[nz-1])){
       k=ii;
       break;
     }
@@ -6158,19 +5680,19 @@ int GetSliceOffsetReg(slicedata *sd, float *xyz, float *device_xyz){
     || (sd->slice3d == 1 && visx_all==1)
   ){
     offset = IJK_SLICE(plotx, j, k);
-    device_xyz[0] = xplt[plotx];
+    device_xyz[0] = xplt_fds[plotx];
   }
   if((sd->slice3d == 0 && sd->idir == YDIR)
     || (sd->slice3d == 1 && visy_all==1)
   ){
     offset = IJK_SLICE(i, ploty, k);
-    device_xyz[1] = yplt[ploty];
+    device_xyz[1] = yplt_fds[ploty];
   }
   if((sd->slice3d == 0 && sd->idir == ZDIR)
     || (sd->slice3d == 1 && visz_all==1)
   ){
     offset = IJK_SLICE(i, j, plotz);
-    device_xyz[2] = zplt[plotz];
+    device_xyz[2] = zplt_fds[plotz];
   }
   return offset;
 }
@@ -6538,17 +6060,11 @@ int SetupSlice(slicedata *sd){
     if(GetTime() > sd->times[sd->ntimes - 1])return 0;
   }
   if(sd->slice_filetype != SLICE_GEOM){
-    if(sd->compression_type != UNCOMPRESSED){
-      UncompressSliceDataFrame(sd, sd->itime);
-      sd->iqsliceframe = sd->slicecomplevel;
-    }
-    else{
-      sd->iqsliceframe = sd->slicelevel + sd->itime * sd->nsliceijk;
-      sd->qslice = sd->qslicedata + sd->itime * sd->nsliceijk;
-    }
+    sd->iqsliceframe = sd->slicelevel + sd->itime * sd->nsliceijk;
+    sd->qslice = sd->qslicedata + sd->itime * sd->nsliceijk;
     sd->qsliceframe = NULL;
 #ifdef pp_MEMDEBUG
-    if(sd->compression_type == UNCOMPRESSED && sd->qslicedata != NULL){
+    if(sd->qslicedata != NULL){
       assert(ValidPointer(sd->qslicedata, sizeof(float) * sd->nslicetotal));
     }
 #endif
@@ -6559,7 +6075,7 @@ int SetupSlice(slicedata *sd){
 
 /* ------------------ DrawSliceFrame ------------------------ */
 
-void DrawSliceFrame(){
+void DrawSliceFrame(void){
   int ii;
   int jjj, nslicemax=0, blend_mode;
   int draw_slice;
@@ -6820,7 +6336,7 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
   slicedata *u, *v, *w, *sd;
   float vel_max;
   meshdata *meshi;
-  float *xplttemp, *yplttemp, *zplttemp;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int plotx, ploty, plotz;
   char *iblank_cell;
   int ibar, jbar;
@@ -6828,9 +6344,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
 
   sd = global_scase.slicecoll.sliceinfo + vd->ival;
   meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
-  xplttemp = meshi->xplt_smv;
-  yplttemp = meshi->yplt_smv;
-  zplttemp = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
   if(vd->slice3d == 1){
     plotx = meshi->iplotx_all[iplotx_all];
     ploty = meshi->iploty_all[iploty_all];
@@ -6869,10 +6385,10 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
     int plotxm1;
 
     if(plotx > 0){
-      xhalf = (xplttemp[plotx] + xplttemp[plotx - 1]) / 2.0;
+      xhalf = (xplt_smv[plotx] + xplt_smv[plotx - 1]) / 2.0;
     }
     else{
-      xhalf = xplttemp[plotx];
+      xhalf = xplt_smv[plotx];
     }
     plotxm1 = MAX(plotx-1, 0);
 
@@ -6885,9 +6401,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
       float yy1, yy2, yhalf;
       int k;
 
-      yy1 = yplttemp[j];
+      yy1 = yplt_smv[j];
       if(j + 1 <= sd->js2){
-        yy2 = yplttemp[j + 1];
+        yy2 = yplt_smv[j + 1];
       }
       else{
         yy2 = yy1;
@@ -6910,9 +6426,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
           if(show_vector_slice[IN_GAS_GLUI]==0   && in_gas==1)continue;
         }
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         zhalf = z1;
-        if(k + 1 != sd->nslicek)zhalf = (zplttemp[k] + zplttemp[k + 1]) / 2.0;
+        if(k + 1 != sd->nslicek)zhalf = (zplt_smv[k] + zplt_smv[k + 1]) / 2.0;
         if(vd->cellvec_comp!=0)z1 = zhalf;
 
         //       n = (j-sd->js1)*sd->nslicek - 1;
@@ -6978,9 +6494,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
       float yy1, yy2, yhalf;
       int k;
 
-      yy1 = yplttemp[j];
+      yy1 = yplt_smv[j];
       if(j + 1 <= sd->js2){
-        yy2 = yplttemp[j + 1];
+        yy2 = yplt_smv[j + 1];
       }
       else{
         yy2 = yy1;
@@ -7003,9 +6519,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
           if(show_vector_slice[IN_GAS_GLUI]==0   && in_gas==1)continue;
         }
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         zhalf = z1;
-        if(k + 1 != sd->nslicek)zhalf = (zplttemp[k] + zplttemp[k + 1]) / 2.0;
+        if(k + 1 != sd->nslicek)zhalf = (zplt_smv[k] + zplt_smv[k + 1]) / 2.0;
         if(vd->cellvec_comp != 0)z1 = zhalf;
 
         if(k != sd->ks2){
@@ -7064,10 +6580,10 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
     float yhalf;
 
     if(ploty > 0){
-      yhalf = (yplttemp[ploty] + yplttemp[ploty - 1]) / 2.0;
+      yhalf = (yplt_smv[ploty] + yplt_smv[ploty - 1]) / 2.0;
     }
     else{
-      yhalf = yplttemp[ploty];
+      yhalf = yplt_smv[ploty];
     }
 
     constval = yhalf + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
@@ -7083,9 +6599,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
       // n = (i-sd->is1)*sd->nslicej*sd->nslicek - 1;
       // n += (ploty-sd->js1)*sd->nslicek;
 
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       xhalf = x1;
-      if(i + 1 != sd->nslicei)xhalf = (xplttemp[i] + xplttemp[i + 1]) / 2.0;
+      if(i + 1 != sd->nslicei)xhalf = (xplt_smv[i] + xplt_smv[i + 1]) / 2.0;
       if(vd->cellvec_comp!=0)x1 = xhalf;
 
       for(kk = 0; kk < sd->n_kmap; kk++){
@@ -7103,9 +6619,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
           if(show_slice_shaded[IN_GAS_GLUI]==0   && in_gas==1)continue;
         }
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         zhalf = z1;
-        if(k + 1 != sd->nslicek)zhalf = (zplttemp[k] + zplttemp[k + 1]) / 2.0;
+        if(k + 1 != sd->nslicek)zhalf = (zplt_smv[k] + zplt_smv[k + 1]) / 2.0;
         if(vd->cellvec_comp!=0)z1 = zhalf;
 
         if(k + 1 != sd->nslicek){
@@ -7171,9 +6687,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
       // n = (i-sd->is1)*sd->nslicej*sd->nslicek - 1;
       // n += (ploty-sd->js1)*sd->nslicek;
 
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       xhalf = x1;
-      if(i + 1 != sd->nslicei)xhalf = (xplttemp[i] + xplttemp[i + 1]) / 2.0;
+      if(i + 1 != sd->nslicei)xhalf = (xplt_smv[i] + xplt_smv[i + 1]) / 2.0;
       if(vd->cellvec_comp != 0)x1 = xhalf;
 
       for(kk = 0; kk < sd->n_kmap; kk++){
@@ -7191,9 +6707,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
           if(show_vector_slice[IN_GAS_GLUI]==0   && in_gas==1)continue;
         }
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         zhalf = z1;
-        if(k + 1 != sd->nslicek)zhalf = (zplttemp[k] + zplttemp[k + 1]) / 2.0;
+        if(k + 1 != sd->nslicek)zhalf = (zplt_smv[k] + zplt_smv[k + 1]) / 2.0;
         if(vd->cellvec_comp != 0)z1 = zhalf;
 
         if(k +1 != sd->nslicek){
@@ -7252,10 +6768,10 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
     float zhalf;
 
     if(plotz > 0){
-      zhalf = (zplttemp[plotz] + zplttemp[plotz - 1]) / 2.0;
+      zhalf = (zplt_smv[plotz] + zplt_smv[plotz - 1]) / 2.0;
     }
     else{
-      zhalf = zplttemp[plotz];
+      zhalf = zplt_smv[plotz];
     }
 
     constval = zhalf + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
@@ -7272,9 +6788,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
       //      n = (i-sd->is1)*sd->nslicej*sd->nslicek - sd->nslicek;
       //      n += (plotz-sd->ks1);
 
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       xhalf = x1;
-      if(i + 1 != sd->nslicei)xhalf = (xplttemp[i] + xplttemp[i + 1]) / 2.0;
+      if(i + 1 != sd->nslicei)xhalf = (xplt_smv[i] + xplt_smv[i + 1]) / 2.0;
       if(vd->cellvec_comp!=0)x1 = xhalf;
 
       for(jj = 0; jj < sd->n_jmap; jj++){
@@ -7292,9 +6808,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
           if(show_vector_slice[IN_GAS_GLUI]==0   && in_gas==1)continue;
         }
 
-        yy1 = yplttemp[j];
+        yy1 = yplt_smv[j];
         yhalf = yy1;
-        if(j + 1 != sd->nslicej)yhalf = (yplttemp[j] + yplttemp[j + 1]) / 2.0;
+        if(j + 1 != sd->nslicej)yhalf = (yplt_smv[j] + yplt_smv[j + 1]) / 2.0;
         if(vd->cellvec_comp!=0)yy1 = yhalf;
 
         if(j + 1 != sd->nslicej){
@@ -7361,9 +6877,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
       //      n = (i-sd->is1)*sd->nslicej*sd->nslicek - sd->nslicek;
       //      n += (plotz-sd->ks1);
 
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       xhalf = x1;
-      if(i + 1 != sd->nslicei)xhalf = (xplttemp[i] + xplttemp[i + 1]) / 2.0;
+      if(i + 1 != sd->nslicei)xhalf = (xplt_smv[i] + xplt_smv[i + 1]) / 2.0;
       if(vd->cellvec_comp!=0)x1 = xhalf;
 
       for(jj = 0; jj < sd->n_jmap; jj++){
@@ -7382,9 +6898,9 @@ void DrawVVolSliceCellCenter(const vslicedata *vd){
           if(show_vector_slice[IN_GAS_GLUI]==0   && in_gas==1)continue;
         }
 
-        yy1 = yplttemp[j];
+        yy1 = yplt_smv[j];
         yhalf = yy1;
-        if(j + 1 != sd->nslicej)yhalf = (yplttemp[j] + yplttemp[j + 1]) / 2.0;
+        if(j + 1 != sd->nslicej)yhalf = (yplt_smv[j] + yplt_smv[j + 1]) / 2.0;
         if(vd->cellvec_comp!=0)yy1 = yhalf;
 
         if(j + 1 != sd->nslicej){
@@ -7444,7 +6960,7 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
   slicedata *u, *v, *w, *sd;
   float vel_max;
   meshdata *meshi;
-  float *xplttemp, *yplttemp;
+  float *xplt_fds, *yplt_fds;
   float *znode;
   int nycell;
   int plotz;
@@ -7480,8 +6996,8 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
     float agl_smv;
     float zmin, zmax, voffset;
 
-    xplttemp = meshi->xplt_fds;
-    yplttemp = meshi->yplt_fds;
+    xplt_fds = meshi->xplt_fds;
+    yplt_fds = meshi->yplt_fds;
     znode = meshi->znodes_complete;
 
     agl_smv = sd->above_ground_level;
@@ -7510,7 +7026,7 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
         float x1;
         int j;
 
-        x1 = xplttemp[i];
+        x1 = xplt_fds[i];
         for(jj = 0; jj < sd->n_jmap; jj++){
           j = sd->jmap[jj];
           int n11;
@@ -7535,7 +7051,7 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
             float yy1;
             float dx, dy, dz;
 
-            yy1 = yplttemp[j];
+            yy1 = yplt_fds[j];
             GET_VEC_DXYZ_TERRAIN(u, dx, n11);
             GET_VEC_DXYZ_TERRAIN(v, dy, n11);
             GET_VEC_DXYZ_TERRAIN(w, dz, n11);
@@ -7556,7 +7072,7 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
         float x1;
         int j;
 
-        x1 = xplttemp[i];
+        x1 = xplt_fds[i];
         for(jj = 0; jj < sd->n_jmap; jj++){
           j = sd->jmap[jj];
           int n11;
@@ -7580,7 +7096,7 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
             float yy1;
             float dx, dy, dz;
 
-            yy1 = yplttemp[j];
+            yy1 = yplt_fds[j];
             GET_VEC_DXYZ_TERRAIN(u, dx, n11);
             GET_VEC_DXYZ_TERRAIN(v, dy, n11);
             GET_VEC_DXYZ_TERRAIN(w, dz, n11);
@@ -7600,7 +7116,7 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
       for(i = sd->is1; i<sd->is2; i++){
         float x1;
 
-        x1 = xplttemp[i];
+        x1 = xplt_fds[i];
 
         for(j = sd->js1; j<sd->js2; j++){
           int n11;
@@ -7624,8 +7140,8 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
           if(rgb_ptr[3]>0.5){
             float yy1, yy2;
 
-            yy1 = yplttemp[j];
-            yy2 = yplttemp[j+1];
+            yy1 = yplt_fds[j];
+            yy2 = yplt_fds[j+1];
 
             glColor4fv(rgb_ptr);
             glVertex3f(x1, yy1, z11);
@@ -7636,7 +7152,7 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
       for(j = sd->js1; j<sd->js2; j++){
         float yy1;
 
-        yy1 = yplttemp[j];
+        yy1 = yplt_fds[j];
         for(i = sd->is1; i<sd->is2; i++){
           float z11, z22;
           float *rgb_ptr;
@@ -7649,8 +7165,8 @@ void DrawVVolSliceTerrain(const vslicedata *vd){
           if(rgb_ptr[3]>0.5){
             float x1, x2;
 
-            x1 = xplttemp[i];
-            x2 = xplttemp[i+1];
+            x1 = xplt_fds[i];
+            x2 = xplt_fds[i+1];
 
             glColor4fv(rgb_ptr);
             glVertex3f(x1, yy1, z11);
@@ -7676,7 +7192,7 @@ void DrawVVolSlice(const vslicedata *vd){
   float dx, dy, dz;
   float vel_max;
   meshdata *meshi;
-  float *xplttemp, *yplttemp, *zplttemp;
+  float *xplt_smv, *yplt_smv, *zplt_smv;
   int plotx, ploty, plotz;
   char *iblank;
   int nx, ny, nxy;
@@ -7684,9 +7200,9 @@ void DrawVVolSlice(const vslicedata *vd){
 
   sd = global_scase.slicecoll.sliceinfo + vd->ival;
   meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
-  xplttemp = meshi->xplt_smv;
-  yplttemp = meshi->yplt_smv;
-  zplttemp = meshi->zplt_smv;
+  xplt_smv = meshi->xplt_smv;
+  yplt_smv = meshi->yplt_smv;
+  zplt_smv = meshi->zplt_smv;
 
   float valmin, valmax;
 
@@ -7720,12 +7236,12 @@ void DrawVVolSlice(const vslicedata *vd){
   v = vd->v;
   w = vd->w;
   if((vd->slice3d == 1 && plotx >= 0 && visx_all == 1) || (vd->slice3d == 0 && sd->idir == XDIR)){
-    constval = xplttemp[plotx] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = xplt_smv[plotx] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     glLineWidth(vectorlinewidth);
     glBegin(GL_LINES);
     for(jj = 0; jj < sd->n_jmap; jj++){
       j = sd->jmap[jj];
-      yy1 = yplttemp[j];
+      yy1 = yplt_smv[j];
       for(kk = 0; kk < sd->n_kmap; kk++){
         k = sd->kmap[kk];
         n = IJK_SLICE(plotx,j,k);
@@ -7753,7 +7269,7 @@ void DrawVVolSlice(const vslicedata *vd){
         }
         if(rgb_ptr[3]<0.1)continue;
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         GET_VEC_DXYZ(u, dx, n);
         GET_VEC_DXYZ(v, dy, n);
         GET_VEC_DXYZ(w, dz, n);
@@ -7770,7 +7286,7 @@ void DrawVVolSlice(const vslicedata *vd){
     glBegin(GL_POINTS);
     for(jj = 0; jj < sd->n_jmap; jj++){
       j = sd->jmap[jj];
-      yy1 = yplttemp[j];
+      yy1 = yplt_smv[j];
       for(kk = 0; kk < sd->n_kmap; kk++){
         k = sd->kmap[kk];
         n = IJK_SLICE(plotx,j,k);
@@ -7798,7 +7314,7 @@ void DrawVVolSlice(const vslicedata *vd){
         }
         if(rgb_ptr[3]<0.1)continue;
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         GET_VEC_DXYZ(u, dx, n);
         GET_VEC_DXYZ(v, dy, n);
         GET_VEC_DXYZ(w, dz, n);
@@ -7811,12 +7327,12 @@ void DrawVVolSlice(const vslicedata *vd){
     SNIFF_ERRORS("after DrawVVolSlice:points dir=1");
   }
   if((vd->slice3d == 1 && ploty >= 0 && visy_all == 1) || (vd->slice3d == 0 && sd->idir == YDIR)){
-    constval = yplttemp[ploty] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = yplt_smv[ploty] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     glLineWidth(vectorlinewidth);
     glBegin(GL_LINES);
     for(ii = 0; ii < sd->n_imap; ii++){
       i = sd->imap[ii];
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       for(kk = 0; kk < sd->n_kmap; kk++){
         k = sd->kmap[kk];
         n = IJK_SLICE(i,ploty,k);
@@ -7844,7 +7360,7 @@ void DrawVVolSlice(const vslicedata *vd){
         }
         if(rgb_ptr[3]<0.1)continue;
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         GET_VEC_DXYZ(u, dx, n);
         GET_VEC_DXYZ(v, dy, n);
         GET_VEC_DXYZ(w, dz, n);
@@ -7860,7 +7376,7 @@ void DrawVVolSlice(const vslicedata *vd){
     glBegin(GL_POINTS);
     for(ii = 0; ii < sd->n_imap; ii++){
       i = sd->imap[ii];
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       for(kk = 0; kk < sd->n_kmap; kk++){
         k = sd->kmap[kk];
         n = IJK_SLICE(i,ploty,k);
@@ -7888,7 +7404,7 @@ void DrawVVolSlice(const vslicedata *vd){
         }
         if(rgb_ptr[3]<0.1)continue;
 
-        z1 = zplttemp[k];
+        z1 = zplt_smv[k];
         GET_VEC_DXYZ(u, dx, n);
         GET_VEC_DXYZ(v, dy, n);
         GET_VEC_DXYZ(w, dz, n);
@@ -7901,12 +7417,12 @@ void DrawVVolSlice(const vslicedata *vd){
     SNIFF_ERRORS("after DrawVVolSlice:points dir=2");
   }
   if((vd->slice3d == 1 && plotz >= 0 && visz_all == 1) || (vd->slice3d == 0 && sd->idir == ZDIR)){
-    constval = zplttemp[plotz] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
+    constval = zplt_smv[plotz] + offset_slice*sd->sliceoffset+SCALE2SMV(slice_dz);
     glLineWidth(vectorlinewidth);
     glBegin(GL_LINES);
     for(ii = 0; ii < sd->n_imap; ii++){
       i = sd->imap[ii];
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       for(jj = 0; jj < sd->n_jmap; jj++){
         j = sd->jmap[jj];
         n = IJK_SLICE(i,j,plotz);
@@ -7934,7 +7450,7 @@ void DrawVVolSlice(const vslicedata *vd){
         }
         if(rgb_ptr[3]<0.1)continue;
 
-        yy1 = yplttemp[j];
+        yy1 = yplt_smv[j];
         GET_VEC_DXYZ(u, dx, n);
         GET_VEC_DXYZ(v, dy, n);
         GET_VEC_DXYZ(w, dz, n);
@@ -7951,7 +7467,7 @@ void DrawVVolSlice(const vslicedata *vd){
     glBegin(GL_POINTS);
     for(ii = 0; ii < sd->n_imap; ii++){
       i = sd->imap[ii];
-      x1 = xplttemp[i];
+      x1 = xplt_smv[i];
       for(jj = 0; jj < sd->n_jmap; jj++){
         j = sd->jmap[jj];
         n = IJK_SLICE(i,j,plotz);
@@ -7979,7 +7495,7 @@ void DrawVVolSlice(const vslicedata *vd){
         }
         if(rgb_ptr[3]<0.1)continue;
 
-        yy1 = yplttemp[j];
+        yy1 = yplt_smv[j];
         GET_VEC_DXYZ(u, dx, n);
         GET_VEC_DXYZ(v, dy, n);
         GET_VEC_DXYZ(w, dz, n);
@@ -8020,51 +7536,27 @@ void DrawVSliceFrame(void){
     if(global_scase.slicecoll.sliceinfo[vd->ival].times[0]>GetTime())continue;
     IF_NOT_USEMESH_CONTINUE(USEMESH_DRAW,global_scase.slicecoll.sliceinfo[vd->ival].blocknumber);
     if(vd->vslice_filetype!=SLICE_GEOM){
-      if(val->compression_type!=UNCOMPRESSED){
-        UncompressSliceDataFrame(val, val->itime);
-        val->iqsliceframe = val->slicecomplevel;
-      }
-      else{
-        if(val!=NULL){
-          val->iqsliceframe = val->slicelevel+val->itime*val->nsliceijk;
-          val->qslice = val->qslicedata+val->itime*val->nsliceijk;
-        }
+      if(val!=NULL){
+        val->iqsliceframe = val->slicelevel+val->itime*val->nsliceijk;
+        val->qslice = val->qslicedata+val->itime*val->nsliceijk;
       }
       if(val->qslicedata!=NULL)val->qsliceframe = val->qslicedata+val->itime*val->nsliceijk;
       if(u!=NULL){
-        if(u->compression_type!=UNCOMPRESSED){
-          UncompressSliceDataFrame(u, u->itime);
-          u->iqsliceframe = u->slicecomplevel;
-        }
-        else{
-          if(u!=NULL)u->iqsliceframe = u->slicelevel+u->itime*u->nsliceijk;
-        }
+        u->iqsliceframe = u->slicelevel+u->itime*u->nsliceijk;
       }
       if(v!=NULL){
-        if(v->compression_type!=UNCOMPRESSED){
-          UncompressSliceDataFrame(v, v->itime);
-          v->iqsliceframe = v->slicecomplevel;
-        }
-        else{
-          if(v!=NULL)v->iqsliceframe = v->slicelevel+v->itime*v->nsliceijk;
-        }
+        v->iqsliceframe = v->slicelevel+v->itime*v->nsliceijk;
       }
       if(w!=NULL){
-        if(w->compression_type!=UNCOMPRESSED){
-          UncompressSliceDataFrame(w, w->itime);
-          w->iqsliceframe = w->slicecomplevel;
-        }
-        else{
-          if(w!=NULL)w->iqsliceframe = w->slicelevel+w->itime*w->nsliceijk;
-        }
+        w->iqsliceframe = w->slicelevel+w->itime*w->nsliceijk;
       }
-      if(u!=NULL&&u->compression_type==UNCOMPRESSED){
+      if(u!=NULL){
         u->qslice = u->qslicedata+u->itime*u->nsliceijk;
       }
-      if(v!=NULL&&v->compression_type==UNCOMPRESSED){
+      if(v!=NULL){
         v->qslice = v->qslicedata+v->itime*v->nsliceijk;
       }
-      if(w!=NULL&&w->compression_type==UNCOMPRESSED){
+      if(w!=NULL){
         w->qslice = w->qslicedata+w->itime*w->nsliceijk;
       }
     }
@@ -8366,7 +7858,7 @@ void InitSliceData(void){
   FILE *fileout;
   char datafile[1024];
   int i, j, k, ii;
-  float *xplt, *yplt, *zplt;
+  float *xplt_fds, *yplt_fds, *zplt_fds;
   slicedata *sd;
   meshdata *meshi;
   char *ext;
@@ -8394,54 +7886,54 @@ void InitSliceData(void){
     fprintf(fileout, "%s\n", sd->label.unit);
     meshi = global_scase.meshescoll.meshinfo + sd->blocknumber;
 
-    xplt = meshi->xplt_fds;
-    yplt = meshi->yplt_fds;
-    zplt = meshi->zplt_fds;
+    xplt_fds = meshi->xplt_fds;
+    yplt_fds = meshi->yplt_fds;
+    zplt_fds = meshi->zplt_fds;
     fprintf(fileout, "%f, %f, %f, %f, %f, %f\n",
-      xplt[sd->is1], xplt[sd->is2],
-      yplt[sd->js1], yplt[sd->js2],
-      zplt[sd->ks1], zplt[sd->ks2]);
+      xplt_fds[sd->is1], xplt_fds[sd->is2],
+      yplt_fds[sd->js1], yplt_fds[sd->js2],
+      zplt_fds[sd->ks1], zplt_fds[sd->ks2]);
 
     switch(sd->idir){
     case XDIR:
       fprintf(fileout, "%i\n", sd->ks2 + 1 - sd->ks1);
       for(k = sd->ks1; k <= sd->ks2; k++){
-        if(k != sd->ks2)fprintf(fileout, "%f, ", zplt[k]);
-        if(k == sd->ks2)fprintf(fileout, "%f ", zplt[k]);
+        if(k != sd->ks2)fprintf(fileout, "%f, ", zplt_fds[k]);
+        if(k == sd->ks2)fprintf(fileout, "%f ", zplt_fds[k]);
       }
       fprintf(fileout, "\n");
       fprintf(fileout, "%i\n", sd->js2 + 1 - sd->js1);
       for(j = sd->js1; j <= sd->js2; j++){
-        if(j != sd->js2)fprintf(fileout, "%f, ", yplt[j]);
-        if(j == sd->js2)fprintf(fileout, "%f ", yplt[j]);
+        if(j != sd->js2)fprintf(fileout, "%f, ", yplt_fds[j]);
+        if(j == sd->js2)fprintf(fileout, "%f ", yplt_fds[j]);
       }
       fprintf(fileout, "\n");
       break;
     case YDIR:
       fprintf(fileout, "%i\n", sd->ks2 + 1 - sd->ks1);
       for(k = sd->ks1; k <= sd->ks2; k++){
-        if(k != sd->ks2)fprintf(fileout, "%f, ", zplt[k]);
-        if(k == sd->ks2)fprintf(fileout, "%f ", zplt[k]);
+        if(k != sd->ks2)fprintf(fileout, "%f, ", zplt_fds[k]);
+        if(k == sd->ks2)fprintf(fileout, "%f ", zplt_fds[k]);
       }
       fprintf(fileout, "\n");
       fprintf(fileout, "%i\n", sd->is2 + 1 - sd->is1);
       for(i = sd->is1; i <= sd->is2; i++){
-        if(i != sd->is2)fprintf(fileout, "%f, ", xplt[i]);
-        if(i == sd->is2)fprintf(fileout, "%f ", xplt[i]);
+        if(i != sd->is2)fprintf(fileout, "%f, ", xplt_fds[i]);
+        if(i == sd->is2)fprintf(fileout, "%f ", xplt_fds[i]);
       }
       fprintf(fileout, "\n");
       break;
     case ZDIR:
       fprintf(fileout, "%i\n", sd->js2 + 1 - sd->js1);
       for(j = sd->js1; j <= sd->js2; j++){
-        if(j != sd->js2)fprintf(fileout, "%f, ", yplt[j]);
-        if(j == sd->js2)fprintf(fileout, "%f ", yplt[j]);
+        if(j != sd->js2)fprintf(fileout, "%f, ", yplt_fds[j]);
+        if(j == sd->js2)fprintf(fileout, "%f ", yplt_fds[j]);
       }
       fprintf(fileout, "\n");
       fprintf(fileout, "%i\n", sd->is2 + 1 - sd->is1);
       for(i = sd->is1; i <= sd->is2; i++){
-        if(i != sd->is2)fprintf(fileout, "%f, ", xplt[i]);
-        if(i == sd->is2)fprintf(fileout, "%f ", xplt[i]);
+        if(i != sd->is2)fprintf(fileout, "%f, ", xplt_fds[i]);
+        if(i == sd->is2)fprintf(fileout, "%f ", xplt_fds[i]);
       }
       fprintf(fileout, "\n");
       break;
@@ -8508,15 +8000,10 @@ int CompareSliceMenuInfo(const void *arg1, const void *arg2){
 
 /* ------------------ GenerateSliceMenu ------------------------ */
 
-void GenerateSliceMenu(int option){
+void GenerateSliceMenu(void){
   int i;
-  FILE *stream = NULL;
 
   if(global_scase.slicecoll.nsliceinfo==0)return;
-
-  char *slicemenu_filename = GetUserConfigSubPath(".slcf");
-
-  // if we can't write out to the slice menu file then abort
 
   nslicemenuinfo = 0;
   NewMemory((void **)&slicemenuinfo, global_scase.slicecoll.nsliceinfo*sizeof(slicemenudata));
@@ -8534,7 +8021,6 @@ void GenerateSliceMenu(int option){
 
   if(nslicemenuinfo==0){
     FREEMEMORY(slicemenuinfo);
-    FREEMEMORY(slicemenu_filename);
     return;
   }
   NewMemory((void **)&slicemenu_sorted, nslicemenuinfo*sizeof(slicemenudata));
@@ -8542,71 +8028,6 @@ void GenerateSliceMenu(int option){
     slicemenu_sorted[i] = slicemenuinfo+i;
   }
   qsort((slicemenudata **)slicemenu_sorted, (size_t)nslicemenuinfo, sizeof(slicemenudata *), CompareSliceMenuInfo);
-
-  if(option==1){
-    int max1 = 0, max2 = 0, max3 = 0, max4 = 0;
-
-    stream = FOPEN(slicemenu_filename, "w");
-    if(stream==NULL){
-      FREEMEMORY(slicemenu_filename);
-      return;
-    }
-    for(i = 0; i<nslicemenuinfo; i++){
-      slicedata *slicei;
-      slicemenudata *slicemi;
-      char *quantity, cposition[25];
-
-      slicemi = slicemenu_sorted[i];
-      slicei = slicemi->sliceinfo;
-      quantity = slicei->label.longlabel;
-      if((int)strlen(quantity)>max2)max2 = strlen(quantity);
-      sprintf(cposition, "%f", slicei->position_orig);
-      TrimZeros(cposition);
-      if((int)strlen(cposition)>max4)max4 = strlen(cposition);
-    }
-
-    max1 = 5;
-    max2 = MAX(5, max2) + 1;
-    max3 = 4;
-    max4 = MAX(8, max4) + 1;
-    char cform1[200], cform2[200], cform3[200], cform4[200];
-    sprintf(cform1, "%s%i.%is", "%",max1,max1);/* %20.20s*/
-    sprintf(cform2, "%s-%i.%is", "%", max2,max2);
-    sprintf(cform3, "%s%i.%is", "%", max3,max3);
-    sprintf(cform4, "%s%i.%is", "%", max4,max4);
-
-    char format[1024];
-    sprintf(format, "%s, %s, %s, %s\n",cform1, cform2, cform3, cform4);
-
-    fprintf(stream, "\n");
-    fprintf(stream, format, "index", "quantity", "dir", "position");
-#ifdef _DEBUG
-    printf("\n");
-    printf(format, "ind", "quantity", "dir", "pos");
-#endif
-    for(i = 0; i<nslicemenuinfo; i++){
-      slicedata *slicei;
-      slicemenudata *slicemi;
-      char *quantity, cposition[25];
-      float position;
-      char index[100], cdir[100];
-
-      slicemi = slicemenu_sorted[i];
-      slicei = slicemi->sliceinfo;
-      quantity = slicei->label.longlabel;
-      sprintf(cdir, "%i", slicei->idir);
-      position = slicei->position_orig;
-      sprintf(cposition, "%f", position);
-      TrimZeros(cposition);
-      sprintf(index, "%i", i+1);
-      fprintf(stream, format, index, quantity, cdir, cposition);
-#ifdef _DEBUG
-      printf(format, index, quantity, cdir, cposition);
-#endif
-    }
-    fclose(stream);
-  }
-  FREEMEMORY(slicemenu_filename);
 }
 
 /* ------------------ CompareSortSlices ------------------------ */
@@ -8894,13 +8315,13 @@ void DrawSortSlicesDebug(void){
     splitslicedata *spliti;
     slicedata *sd;
     meshdata *meshi;
-    float *xplt, *yplt, *zplt;
+    float *xplt_fds, *yplt_fds, *zplt_fds;
     int is1, is2, js1, js2, ks1, ks2;
 
     spliti = splitsliceinfoptr[i];
-    xplt = spliti->mesh->xplt_fds;
-    yplt = spliti->mesh->yplt_fds;
-    zplt = spliti->mesh->zplt_fds;
+    xplt_fds = spliti->mesh->xplt_fds;
+    yplt_fds = spliti->mesh->yplt_fds;
+    zplt_fds = spliti->mesh->zplt_fds;
     is1 = spliti->is1;
     is2 = spliti->is2;
     js1 = spliti->js1;
@@ -8917,66 +8338,66 @@ void DrawSortSlicesDebug(void){
     plotz = meshi->iplotz_all[iplotz_all];
 
     if((sd->slice3d==0&&sd->idir==1)||(sd->slice3d == 1 && plotx >= 0 && visx_all == 1)){
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks1]);
-      glVertex3f(xplt[is1],yplt[js2],zplt[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js2],zplt_fds[ks1]);
 
-      glVertex3f(xplt[is1],yplt[js2],zplt[ks1]);
-      glVertex3f(xplt[is1],yplt[js2],zplt[ks2]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js2],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js2],zplt_fds[ks2]);
 
-      glVertex3f(xplt[is1],yplt[js2],zplt[ks2]);
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks2]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js2],zplt_fds[ks2]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks2]);
 
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks2]);
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks2]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks1]);
     }
     if((sd->slice3d==0&&sd->idir==2)||(sd->slice3d == 1 && ploty >= 0 && visy_all == 1)){
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks1]);
-      glVertex3f(xplt[is2],yplt[js1],zplt[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js1],zplt_fds[ks1]);
 
-      glVertex3f(xplt[is2],yplt[js1],zplt[ks1]);
-      glVertex3f(xplt[is2],yplt[js1],zplt[ks2]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js1],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js1],zplt_fds[ks2]);
 
-      glVertex3f(xplt[is2],yplt[js1],zplt[ks2]);
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks2]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js1],zplt_fds[ks2]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks2]);
 
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks2]);
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks2]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks1]);
     }
     if((sd->slice3d == 0 && sd->idir == 3) || (sd->slice3d == 1 && plotz >= 0 && visz_all == 1)){
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks1]);
-      glVertex3f(xplt[is2],yplt[js1],zplt[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js1],zplt_fds[ks1]);
 
-      glVertex3f(xplt[is2],yplt[js1],zplt[ks1]);
-      glVertex3f(xplt[is2],yplt[js2],zplt[ks1]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js1],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js2],zplt_fds[ks1]);
 
-      glVertex3f(xplt[is2],yplt[js2],zplt[ks1]);
-      glVertex3f(xplt[is1],yplt[js2],zplt[ks1]);
+      glVertex3f(xplt_fds[is2],yplt_fds[js2],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js2],zplt_fds[ks1]);
 
-      glVertex3f(xplt[is1],yplt[js2],zplt[ks1]);
-      glVertex3f(xplt[is1],yplt[js1],zplt[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js2],zplt_fds[ks1]);
+      glVertex3f(xplt_fds[is1],yplt_fds[js1],zplt_fds[ks1]);
     }
   }
   glEnd();
   for(i = 0; i < nsplitsliceinfo; i++){
     splitslicedata *spliti;
-    float *xplt, *yplt, *zplt;
+    float *xplt_fds, *yplt_fds, *zplt_fds;
     int is1, is2, js1, js2, ks1, ks2;
     char label[32];
     float xmid, ymid, zmid;
 
     spliti = splitsliceinfoptr[i];
-    xplt = spliti->mesh->xplt_fds;
-    yplt = spliti->mesh->yplt_fds;
-    zplt = spliti->mesh->zplt_fds;
+    xplt_fds = spliti->mesh->xplt_fds;
+    yplt_fds = spliti->mesh->yplt_fds;
+    zplt_fds = spliti->mesh->zplt_fds;
     is1 = spliti->is1;
     is2 = spliti->is2;
     js1 = spliti->js1;
     js2 = spliti->js2;
     ks1 = spliti->ks1;
     ks2 = spliti->ks2;
-    xmid = (xplt[is1] + xplt[is2]) / 2.0;
-    ymid = (yplt[js1] + yplt[js2]) / 2.0;
-    zmid = (zplt[ks1] + zplt[ks2]) / 2.0;
+    xmid = (xplt_fds[is1] + xplt_fds[is2]) / 2.0;
+    ymid = (yplt_fds[js1] + yplt_fds[js2]) / 2.0;
+    zmid = (zplt_fds[ks1] + zplt_fds[ks2]) / 2.0;
     sprintf(label, "%i", i);
     Output3Text(foregroundcolor, xmid, ymid, zmid, label);
   }

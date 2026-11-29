@@ -42,7 +42,7 @@ unsigned int *random_ints, nrandom_ints;
 /// @return a UTF-16 string or NULL on error
 /* ------------------ convert_utf8_to_utf16 ------------------------ */
 
-wchar_t *convert_utf8_to_utf16(const char *input_string) {
+wchar_t *convert_utf8_to_utf16(const char *input_string){
   int r;
   r = MultiByteToWideChar(CP_UTF8, 0, input_string, -1, NULL, 0);
   if(r == 0) goto err;
@@ -55,7 +55,7 @@ err:
   // There was an error converting this string to utf-16. Produce a suitable
   // error message and return NULL.
   DWORD dw = GetLastError();
-  switch(dw) {
+  switch(dw){
   case ERROR_INSUFFICIENT_BUFFER:
     fprintf(stderr, "A supplied buffer size was not large enough, or it was "
                     "incorrectly set to NULL.\n");
@@ -80,7 +80,7 @@ err:
 /// @return a UTF-8 string or NULL on error
 /* ------------------ convert_utf16_to_utf8 ------------------------ */
 
-char *convert_utf16_to_utf8(const wchar_t *input_string) {
+char *convert_utf16_to_utf8(const wchar_t *input_string){
   int r;
   r = WideCharToMultiByte(CP_UTF8, 0, input_string, -1, NULL, 0, NULL, NULL);
   if(r == 0) goto err;
@@ -93,7 +93,7 @@ err:
   // There was an error converting this string to utf-8. Produce a suitable
   // error message and return NULL.
   DWORD dw = GetLastError();
-  switch(dw) {
+  switch(dw){
   case ERROR_INSUFFICIENT_BUFFER:
     fprintf(stderr, "A supplied buffer size was not large enough, or it was "
                     "incorrectly set to NULL.\n");
@@ -129,7 +129,7 @@ char *ConcatLabels(char *label1, char *label2, char *label3, char *label){
 
 /* ------------------ GetCharPtr ------------------------ */
 
-char *GetCharPtr(char *label) {
+char *GetCharPtr(char *label){
   char *labelptr, labelcopy[256], *labelcopyptr;
   int lenlabel;
 
@@ -2076,16 +2076,12 @@ unsigned char *GetHashSHA256(char *file){
 
 void UsageCommon(int option){
   if(option == HELP_SUMMARY){
-    PRINTF("  -help      - display help summary\n");
-    PRINTF("  -help_all  - display all help info\n");
-    PRINTF("  -version   - display version information\n");
+    PRINTF(" -help      - display help summary\n");
+    PRINTF(" -help_all  - display all help info\n");
+    PRINTF(" -version   - display version information\n");
   }
   if(option == HELP_ALL){
-    PRINTF("  -md5       - display an md5 hash when -version is invoked\n");
-    PRINTF("  -sha1      - display a sha1 hash when -version is invoked\n");
-    PRINTF("  -sha256    - display a sha256 hash when -version is invoked\n");
-    PRINTF("  -hash_all  - display all hashes when -version option is invoked\n");
-    PRINTF("  -hash_none - do not display any hashes  when -version is invoked\n");
+    PRINTF(" -sha256    - display a sha256 hash when -version is invoked\n");
   }
 }
 
@@ -2096,10 +2092,6 @@ int IsCommonOption(char *argi){
   if(STRCMP("-help_all", argi) == 0)return 1;
   if(STRCMP("-version", argi)==0||STRCMP("-v", argi)==0)return 1;
   if(STRCMP("-sha256", argi)==0)return 1;
-  if(STRCMP("-sha1", argi)==0)return 1;
-  if(STRCMP("-md5", argi)==0)return 1;
-  if(STRCMP("-hash_all", argi)==0)return 1;
- if(STRCMP("-hash_none", argi)==0)return 1;
   return 0;
 }
 
@@ -2138,22 +2130,6 @@ common_opts ParseCommonOptions(int argc, char **argv){
       opts.hash_option = HASH_SHA256;
       continue;
     }
-    if(STRCMP("-sha1", argi)==0){
-      opts.hash_option = HASH_SHA1;
-      continue;
-    }
-    if(STRCMP("-md5", argi)==0){
-      opts.hash_option = HASH_MD5;
-      continue;
-    }
-    if(STRCMP("-hash_all", argi)==0){
-      opts.hash_option = HASH_ALL;
-      continue;
-    }
-    if(STRCMP("-hash_none", argi)==0){
-      opts.hash_option = HASH_NONE;
-      continue;
-    }
   }
   return opts;
 }
@@ -2179,21 +2155,21 @@ void PRINTversion(char *progname, int option){
   PRINTF("Sanitize checks  : enabled\n");
 #endif
 
-  if(option==HASH_MD5||option==HASH_ALL){
+  if(option==HASH_MD5){
     unsigned char *hash = NULL;
 
     hash = GetHashMD5(progfullpath);
     if(hash!=NULL)PRINTF("Checksum(MD5)    : %s\n", hash);
     FREEMEMORY(hash);
   }
-  if(option==HASH_SHA1||option==HASH_ALL){
+  if(option==HASH_SHA1){
     unsigned char *hash = NULL;
 
     hash = GetHashSHA1(progfullpath);
     if(hash!=NULL)PRINTF("Checksum(SHA1)   : %s\n", hash);
     FREEMEMORY(hash);
   }
-  if(option==HASH_SHA256||option==HASH_ALL){
+  if(option==HASH_SHA256){
     unsigned char *hash = NULL;
 
     hash = GetHashSHA256(progfullpath);
