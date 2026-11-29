@@ -184,6 +184,9 @@ if (VENDORED_LIBS)
         set_target_properties(json-c PROPERTIES
             C_STANDARD 11
             COMPILE_WARNING_AS_ERROR OFF)
+        # Also neutralise any -Werror json-c or the toolchain adds itself.
+        target_compile_options(json-c PRIVATE
+            $<$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>,$<C_COMPILER_ID:AppleClang>>:-Wno-error>)
     endif()
 else()
     find_package(GLEW REQUIRED)
