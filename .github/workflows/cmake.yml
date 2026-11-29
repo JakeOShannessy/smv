@@ -133,7 +133,7 @@ jobs:
             -DSTRICT_CHECKS=ON ^
             ${{ matrix.compiler == 'clang' && '-GNinja' || '' }} ^
             -DVENDORED_LIBS=${{ matrix.vendored_libs }} ^
-            -DVENDORED_UI_LIBS=ON ^
+            -DVENDORED_GLUT=ON ^
             -DCMAKE_BUILD_TYPE=${{ matrix.build }} ^
             -DCMAKE_C_COMPILER=${{ matrix.compiler }} ^
             ${{ matrix.vendored_libs == 'OFF' && '-DVCPKG_TARGET_TRIPLET=x64-windows-static -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%/scripts/buildsystems/vcpkg.cmake' || '' }}
