@@ -992,6 +992,14 @@ int IsZero(char *cnum){
 
 /* ------------------ Float2String ------------------------ */
 
+/**
+ * @brief Convert a floating point value to a string.
+ *
+ * @param[inout] c_val The pointer to a pre-allocated buffer in which we will render the string.
+ * @param[in] val The value to render
+ * @param[in] ndigits The number of digits to render in the mantissa
+ * @param[in] fixedpoint_labels A boolean value. If true, it forces fixed point notation (i.e. not scientific notation).
+ */
 void Float2String(char *c_val, float val, int ndigits, int fixedpoint_labels){
   float mantissa;
   int exponent;
@@ -1644,8 +1652,8 @@ int ReadLabels(flowlabels *flowlabel, BFILE *stream, char *suffix_label){
     if(suffix_label != NULL && strlen(suffix_label) > 0){
       int appended = 0;
 
-      if(strcmp(buffer, "CELL U") == 0 || 
-         strcmp(buffer, "CELL V") == 0 || 
+      if(strcmp(buffer, "CELL U") == 0 ||
+         strcmp(buffer, "CELL V") == 0 ||
          strcmp(buffer, "CELL W") == 0){
         if(strcmp(suffix_label, "(cell centered)") == 0){
           STRCAT(flowlabel->longlabel, "(cell uvw centered)");
