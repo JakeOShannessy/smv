@@ -1005,7 +1005,6 @@ void UpdateRGBColors(int colorbar_index){
 
   InitCadColors();
   InitRGB();
-  nrgb_full = MAXRGB;
   void SetScalebarPowerLaw(scalebar * sbar, float shift);
   scalebar *sbar = GetGlobalScalebar();
   SetScalebarPowerLaw(sbar, colorbar_shift);
@@ -1073,7 +1072,7 @@ void UpdateRGBColors(int colorbar_index){
   }
   if(colorbar_index!=0){
     for(n=0; n<global_scase.nrgb; n++){
-      nn=n*(nrgb_full-1)/(global_scase.nrgb-1);
+      nn=n*(MAXRGB-1)/(global_scase.nrgb-1);
       global_scase.rgb[n][0] = rgb_full[nn][0];
       global_scase.rgb[n][1] = rgb_full[nn][1];
       global_scase.rgb[n][2] = rgb_full[nn][2];
@@ -1182,7 +1181,7 @@ void UpdateChopColors(void){
 
   if(use_transparency_data==1)transparent_level_local=transparent_level;
 
-  for(i=0; i<nrgb_full; i++){
+  for(i=0; i<MAXRGB; i++){
     rgb_iso[4*i]=rgb_full[i][0];
     rgb_iso[4*i+1]=rgb_full[i][1];
     rgb_iso[4*i+2]=rgb_full[i][2];
@@ -1272,7 +1271,7 @@ void UpdateChopColors(void){
       }
     }
     if(slice3d_loaded==1){
-      for(i = 0; i < nrgb_full; i++){
+      for(i = 0; i < MAXRGB; i++){
         float factor;
 
         factor = (float)i/255.0;
@@ -1290,9 +1289,9 @@ void UpdateChopColors(void){
 
 // make boundary opacities same as base colorbar opaque except when greater than chopmax or less than chopmin values
     if(setpatchchopmin_local==1){
-      ichopmin=nrgb_full*(patchchopmin_local-smin)/(smax-smin);
+      ichopmin=MAXRGB*(patchchopmin_local-smin)/(smax-smin);
       if(ichopmin<0)ichopmin=0;
-      if(ichopmin>nrgb_full-1)ichopmin=nrgb_full-1;
+      if(ichopmin>MAXRGB-1)ichopmin=MAXRGB-1;
       for(i=0; i<ichopmin; i++){
         rgb_patch[4*i+3]=0.0;
       }
@@ -1300,31 +1299,31 @@ void UpdateChopColors(void){
         int ii;
 
         if(i<=0)continue;
-        if(i>nrgb_full-1)continue;
+        if(i>MAXRGB-1)continue;
         ii = i - (ichopmin-NCHOP);
         if(ii>NCHOP-1)continue;
         rgb_patch[4*i+3]=transparent_level_local*(float)ii/(float)(NCHOP-1);
       }
     }
     if(setpatchchopmax_local==1){
-      ichopmax=nrgb_full*(patchchopmax_local - smin)/(smax-smin);
+      ichopmax=MAXRGB*(patchchopmax_local - smin)/(smax-smin);
       if(ichopmax<0)ichopmax=0;
-      if(ichopmax>nrgb_full-1)ichopmax=nrgb_full-1;
-      for(i=ichopmax; i<nrgb_full; i++){
+      if(ichopmax>MAXRGB-1)ichopmax=MAXRGB-1;
+      for(i=ichopmax; i<MAXRGB; i++){
         rgb_patch[4*i+3]=0.0;
       }
       for(i=ichopmax; i<ichopmax+NCHOP; i++){
         int ii;
 
         if(i<=0)continue;
-        if(i>nrgb_full-1)continue;
+        if(i>MAXRGB-1)continue;
         ii = NCHOP-1-(i - ichopmax);
         if(ii>NCHOP-1)continue;
         rgb_patch[4*i+3]=transparent_level_local*(float)ii/(float)(NCHOP-1);
       }
     }
     chop_patch_local = 0;
-    for(i = 0; i<nrgb_full; i++){
+    for(i = 0; i<MAXRGB; i++){
       if(rgb_patch[4*i+3]==0.0){
         chop_patch_local = 1;
         break;
@@ -1342,9 +1341,9 @@ void UpdateChopColors(void){
     smin = bounds->glui_valmin;
     smax = bounds->glui_valmax;
     if(glui_setslicechopmin_local==1){
-      ichopmin=nrgb_full*(glui_slicechopmin_local-smin)/(smax-smin);
+      ichopmin=MAXRGB*(glui_slicechopmin_local-smin)/(smax-smin);
       if(ichopmin<0)ichopmin=0;
-      if(ichopmin>nrgb_full-1)ichopmin=nrgb_full-1;
+      if(ichopmin>MAXRGB-1)ichopmin=MAXRGB-1;
       for(i=0; i<ichopmin; i++){
         rgb_slice[4*i+3]=0.0;
       }
@@ -1352,24 +1351,24 @@ void UpdateChopColors(void){
         int ii;
 
         if(i<=0)continue;
-        if(i>nrgb_full-1)continue;
+        if(i>MAXRGB-1)continue;
         ii = i - (ichopmin-NCHOP);
         if(ii>NCHOP-1)continue;
         rgb_slice[4*i+3]=transparent_level_local*(float)ii/(float)(NCHOP-1);
       }
     }
     if(glui_setslicechopmax_local==1){
-      ichopmax=nrgb_full*(glui_slicechopmax_local - smin)/(smax-smin);
+      ichopmax=MAXRGB*(glui_slicechopmax_local - smin)/(smax-smin);
       if(ichopmax<0)ichopmax=0;
-      if(ichopmax>nrgb_full-1)ichopmax=nrgb_full-1;
-      for(i=ichopmax; i<nrgb_full; i++){
+      if(ichopmax>MAXRGB-1)ichopmax=MAXRGB-1;
+      for(i=ichopmax; i<MAXRGB; i++){
         rgb_slice[4*i+3]=0.0;
       }
       for(i=ichopmax; i<ichopmax+NCHOP; i++){
         int ii;
 
         if(i<=0)continue;
-        if(i>nrgb_full-1)continue;
+        if(i>MAXRGB-1)continue;
         ii = NCHOP-1-(i - ichopmax);
         if(ii>NCHOP-1)continue;
         rgb_slice[4*i+3]=transparent_level_local*(float)ii/(float)(NCHOP-1);
@@ -1378,22 +1377,22 @@ void UpdateChopColors(void){
   }
 
   if(glui_partmax_local>glui_partmin_local){
-    for(i = 0; i<nrgb_full; i++){
+    for(i = 0; i<MAXRGB; i++){
       rgb_part[4*i+3] = 1.0;
     }
     if(setpartchopmin_local==1){
-      ichopmin = nrgb_full*(partchopmin_local-glui_partmin_local)/(glui_partmax_local-glui_partmin_local);
+      ichopmin = MAXRGB*(partchopmin_local-glui_partmin_local)/(glui_partmax_local-glui_partmin_local);
       if(ichopmin<0)ichopmin=0;
-      if(ichopmin>nrgb_full-1)ichopmin=nrgb_full-1;
+      if(ichopmin>MAXRGB-1)ichopmin=MAXRGB-1;
       for(i=0; i<ichopmin; i++){
         rgb_part[4*i+3]=0.0;
       }
     }
     if(setpartchopmax_local==1){
-      ichopmax = nrgb_full*(partchopmax_local - glui_partmin_local)/(glui_partmax_local - glui_partmin_local);
+      ichopmax = MAXRGB*(partchopmax_local - glui_partmin_local)/(glui_partmax_local - glui_partmin_local);
       if(ichopmax<0)ichopmax=0;
-      if(ichopmax>nrgb_full-1)ichopmax=nrgb_full-1;
-      for(i=ichopmax; i<nrgb_full; i++){
+      if(ichopmax>MAXRGB-1)ichopmax=MAXRGB-1;
+      for(i=ichopmax; i<MAXRGB; i++){
         rgb_part[4*i+3]=0.0;
       }
     }
@@ -1401,9 +1400,9 @@ void UpdateChopColors(void){
 
   if(glui_p3max_local> glui_p3min_local){
     if(setp3chopmin_temp_local==1){
-      ichopmin=nrgb_full*(p3chopmin_temp_local - glui_p3min_local)/(glui_p3max_local - glui_p3min_local);
+      ichopmin=MAXRGB*(p3chopmin_temp_local - glui_p3min_local)/(glui_p3max_local - glui_p3min_local);
       if(ichopmin<0)ichopmin=0;
-      if(ichopmin>nrgb_full-1)ichopmin=nrgb_full-1;
+      if(ichopmin>MAXRGB-1)ichopmin=MAXRGB-1;
       for(i=0; i<ichopmin; i++){
         rgb_plot3d[4*i+3]=0.0;
       }
@@ -1411,7 +1410,7 @@ void UpdateChopColors(void){
         int ii;
 
         if(i<=0)continue;
-        if(i>nrgb_full-1)continue;
+        if(i>MAXRGB-1)continue;
         ii = i - (ichopmin-NCHOP);
         if(ii>NCHOP-1)continue;
         rgb_plot3d[4*i+3]=transparent_level_local*(float)ii/(float)(NCHOP-1);
@@ -1430,17 +1429,17 @@ void UpdateChopColors(void){
       rgb_plot3d_contour[global_scase.nrgb-1] = rgb_plot3d + 4*255;
     }
     if(setp3chopmax_temp_local==1){
-      ichopmax=nrgb_full*(p3chopmax_temp_local - glui_p3min_local)/(glui_p3max_local - glui_p3min_local);
+      ichopmax=MAXRGB*(p3chopmax_temp_local - glui_p3min_local)/(glui_p3max_local - glui_p3min_local);
       if(ichopmax<0)ichopmax=0;
-      if(ichopmax>nrgb_full-1)ichopmax=nrgb_full-1;
-      for(i=ichopmax; i<nrgb_full; i++){
+      if(ichopmax>MAXRGB-1)ichopmax=MAXRGB-1;
+      for(i=ichopmax; i<MAXRGB; i++){
         rgb_plot3d[4*i+3]=0.0;
       }
       for(i=ichopmax; i<ichopmax+NCHOP; i++){
         int ii;
 
         if(i<=0)continue;
-        if(i>nrgb_full-1)continue;
+        if(i>MAXRGB-1)continue;
         ii = NCHOP-1-(i - ichopmax);
         if(ii>NCHOP-1)continue;
         rgb_plot3d[4*i+3]=transparent_level_local*(float)ii/(float)(NCHOP-1);

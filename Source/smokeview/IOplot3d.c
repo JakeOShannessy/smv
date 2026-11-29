@@ -166,7 +166,7 @@ void  UpdatePlot3DColors(plot3ddata *plot3di, int flag, int *errorcode){
       strcpy(shortp3label[nn], numstring);
     }
     GetPlot3DColors(nn, p3min_all + nn, p3max_all + nn,
-                    nrgb_full, global_scase.nrgb - 1, colorlabelp3[nn], colorlabeliso[nn], p3levels[nn], p3levels256[nn],
+                    MAXRGB, global_scase.nrgb - 1, colorlabelp3[nn], colorlabeliso[nn], p3levels[nn], p3levels256[nn],
                     plot3di->extreme_min + nn, plot3di->extreme_max + nn, flag);
   }
   CreateScalebar(GetGlobalScalebar());

@@ -686,8 +686,8 @@ void FillZoneData(int izone_index){
     roomi->ylay = ylay0[iroom];
     roomi->tl = C2K(tl0[iroom]);
     roomi->tu = C2K(tu0[iroom]);
-    roomi->itl = GetZoneColor(tl0[iroom], zonemin, zonemax, nrgb_full);
-    roomi->itu = GetZoneColor(tu0[iroom], zonemin, zonemax, nrgb_full);
+    roomi->itl = GetZoneColor(tl0[iroom], zonemin, zonemax, MAXRGB);
+    roomi->itu = GetZoneColor(tu0[iroom], zonemin, zonemax, MAXRGB);
     if(zone_rho == 1&&rhol0!=NULL){
       roomi->rho_L = rhol0[iroom];
     }
@@ -720,8 +720,8 @@ void FillZoneData(int izone_index){
   roomi->ylay = 99999.0;
   roomi->tl = global_scase.tamb;
   roomi->tu = global_scase.tamb;
-  roomi->itl = GetZoneColor(K2C(global_scase.tamb), zonemin, zonemax, nrgb_full);
-  roomi->itu = GetZoneColor(K2C(global_scase.tamb), zonemin, zonemax, nrgb_full);
+  roomi->itl = GetZoneColor(K2C(global_scase.tamb), zonemin, zonemax, MAXRGB);
+  roomi->itu = GetZoneColor(K2C(global_scase.tamb), zonemin, zonemax, MAXRGB);
   roomi->rho_L = (global_scase.pref + global_scase.pamb) / R / roomi->tl;
   roomi->rho_U = (global_scase.pref + global_scase.pamb) / R / roomi->tu;
   roomi->z0 = 0.0;
@@ -1211,13 +1211,13 @@ void ReadZone(int ifile, int flag, int *errorcode){
   if(setzonemin==SET_MIN)zonemin = zoneusermin;
   if(setzonemax==SET_MAX)zonemax = zoneusermax;
   GLUIUpdateZoneBounds();
-  GetZoneColors(zonetu, ntotal_rooms, izonetu, zonemin, zonemax, global_scase.nrgb, nrgb_full, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
-  GetZoneColors(zonetl, ntotal_rooms, izonetl, zonemin, zonemax, global_scase.nrgb, nrgb_full, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
-  if(have_zonefl==1)GetZoneColors(zonefl, ntotal_rooms, izonefl, zonemin, zonemax, global_scase.nrgb, nrgb_full, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
-  if(have_zonelw==1)GetZoneColors(zonelw, ntotal_rooms, izonelw, zonemin, zonemax, global_scase.nrgb, nrgb_full, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
-  if(have_zoneuw==1)GetZoneColors(zoneuw, ntotal_rooms, izoneuw, zonemin, zonemax, global_scase.nrgb, nrgb_full, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
-  if(have_zonecl==1)GetZoneColors(zonecl, ntotal_rooms, izonecl, zonemin, zonemax, global_scase.nrgb, nrgb_full, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
-  if(have_target_data==1)GetZoneColors(zonetargets, ntotal_targets, izonetargets, zonemin, zonemax, global_scase.nrgb, nrgb_full, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
+  GetZoneColors(zonetu, ntotal_rooms, izonetu, zonemin, zonemax, global_scase.nrgb, MAXRGB, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
+  GetZoneColors(zonetl, ntotal_rooms, izonetl, zonemin, zonemax, global_scase.nrgb, MAXRGB, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
+  if(have_zonefl==1)GetZoneColors(zonefl, ntotal_rooms, izonefl, zonemin, zonemax, global_scase.nrgb, MAXRGB, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
+  if(have_zonelw==1)GetZoneColors(zonelw, ntotal_rooms, izonelw, zonemin, zonemax, global_scase.nrgb, MAXRGB, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
+  if(have_zoneuw==1)GetZoneColors(zoneuw, ntotal_rooms, izoneuw, zonemin, zonemax, global_scase.nrgb, MAXRGB, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
+  if(have_zonecl==1)GetZoneColors(zonecl, ntotal_rooms, izonecl, zonemin, zonemax, global_scase.nrgb, MAXRGB, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
+  if(have_target_data==1)GetZoneColors(zonetargets, ntotal_targets, izonetargets, zonemin, zonemax, global_scase.nrgb, MAXRGB, global_scase.colorlabelzone, colorvalueszone, zonelevels256);
 
   ReadZoneFile=1;
   visZone=1;
@@ -1662,7 +1662,7 @@ void DrawZoneVentDataSlab(void){
       slab_bot = FDS2SMV_Z(zvi->slab_bot[islab]);
       slab_top = FDS2SMV_Z(zvi->slab_top[islab]);
       tslab = zvi->slab_temp[islab];
-      itslab = GetZoneColor(K2C(tslab), zonemin, zonemax, nrgb_full);
+      itslab = GetZoneColor(K2C(tslab), zonemin, zonemax, MAXRGB);
       tcolor = rgb_full[itslab];
       glColor3fv(tcolor);
 

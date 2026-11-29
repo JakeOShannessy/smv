@@ -1451,7 +1451,6 @@ SVEXTERN int SVDECL(background_flip,1);
 SVEXTERN float SVDECL(transparent_level,0.8);
 SVEXTERN int SVDECL(use_transparency_data,1);
 SVEXTERN int SVDECL(antialiasflag,1);
-SVEXTERN int SVDECL(nrgb_full,256);
 SVEXTERN int SVDECL(nrgb_cad,256);
 SVEXTERN float SVDECL(eyexfactor,0.5f), SVDECL(eyeyfactor,-0.9f), SVDECL(eyezfactor,0.5f);
 SVEXTERN float SVDECL(geomyfactor,1.0), SVDECL(geomzfactor,1.0);

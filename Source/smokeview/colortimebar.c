@@ -704,7 +704,7 @@ void DrawHorizontalColorbarReg(void){
   int i;
 
   glBegin(GL_QUADS);
-  for(i = 0; i < nrgb_full - 1; i++){
+  for(i = 0; i < MAXRGB - 1; i++){
     float *rgb_cb, *rgb_cb2;
     float xx, xx2;
     int cbd;
@@ -717,7 +717,7 @@ void DrawHorizontalColorbarReg(void){
     xx  = MIX2(i,     255, hcolorbar_right_pos, hcolorbar_left_pos);
     xx2 = MIX2(i + 1, 255, hcolorbar_right_pos, hcolorbar_left_pos);
     i3 = i + 1;
-    if(i == nrgb_full - 2)i3 = i;
+    if(i == MAXRGB - 2)i3 = i;
     rgb_cb2 = rgb_full[i3];
 
     glColor4fv(rgb_cb2);
@@ -1003,7 +1003,7 @@ void DrawHorizontalColorbars(void){
 
     if(show_extreme_maxdata == 1 && have_extreme_maxdata == 1){
       glBegin(GL_TRIANGLES);
-      glColor4fv(rgb_full[nrgb_full - 1]);
+      glColor4fv(rgb_full[MAXRGB - 1]);
       glVertex2f(hcolorbar_right_pos, hcolorbar_top_pos);
       glVertex2f(hcolorbar_right_pos, hcolorbar_down_pos);
       glVertex2f(hcolorbar_right_pos + 0.866*hcolorbar_delta, barmid);
@@ -1015,8 +1015,9 @@ void DrawHorizontalColorbars(void){
 
 /* ------------------ DrawVerticalColorbars ------------------------ */
 
-void DrawVerticalColorbars(int vcolorbar_top_pos_local, int vcolorbar_down_pos_local,
-                           int nrgb_full_local, float rgb_full_local[][4]) {
+void DrawVerticalColorbars(int vcolorbar_top_pos_local,
+                           int vcolorbar_down_pos_local,
+                           float rgb_full_local[MAXRGB][4]) {
   int i;
   int showcfast_local = 0;
   int show_slice_colorbar_local = 0;
@@ -1132,7 +1133,7 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local, int vcolorbar_down_pos_l
 
       if(show_extreme_maxdata==1&&have_extreme_maxdata==1){
         glBegin(GL_TRIANGLES);
-        glColor4fv(rgb_full_local[nrgb_full_local-1]);
+        glColor4fv(rgb_full_local[MAXRGB-1]);
         glVertex2f(vcolorbar_right_pos, vcolorbar_top_pos_local);
         glVertex2f(            barmid, vcolorbar_top_pos_local+0.866*vcolorbar_delta);
         glVertex2f( vcolorbar_left_pos, vcolorbar_top_pos_local);
@@ -1767,12 +1768,12 @@ void DrawVerticalColorbarRegLabelsTicks(scalebar *sbar, scalebarticks *sbt,int l
  */
 void DrawVerticalScalebar(scalebar *sbar) {
   // TODO: pass the colorbar in as well
-  DrawVerticalColorbars(vcolorbar_top_pos, vcolorbar_down_pos, nrgb_full,
-                        rgb_full);
+  DrawVerticalColorbars(vcolorbar_top_pos, vcolorbar_down_pos, rgb_full);
   int leftslice = 0;
   for(int i = 0; i < sbar->n_legends; i++) {
     scalebar_legend *sbl = &sbar->legends[i];
-    DrawVerticalColorbarRegLabelsTicks(sbar, &sbl->ticks, leftslice, sbar->has_selected, sbar->selected_value);
+    DrawVerticalColorbarRegLabelsTicks(
+        sbar, &sbl->ticks, leftslice, sbar->has_selected, sbar->selected_value);
     DrawVerticalColorbarRegLabelsTopLabels(&sbl->labels, leftslice);
     leftslice++;
   }
