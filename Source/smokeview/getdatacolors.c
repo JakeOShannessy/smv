@@ -1014,56 +1014,18 @@ void UpdateRGBColors(int colorbar_index){
   options.transparent_level = transparent_level;
   options.colorbar_flip = colorbar_flip;
   options.colorbar_linewidth = colorbar_linewidth;
+  options.colorbar_index = colorbar_index;
+  options.colorbar_shift = colorbar_shift;
+  options.colorbar_selection_width = colorbar_selection_width;
+  options.setbw = setbw;
+  options.show_extreme_mindata = show_extreme_mindata;
+  options.show_extreme_maxdata = show_extreme_maxdata;
+  memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[2]));
+  memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[2]));
   // TODO: the scalebars colorbar isn't initialised here yet
-  CreateColorTable(sbar->colorbar, &options, rgb_full);
   void SetScalebarSelect(scalebar * sbar, float fract);
   SetScalebarSelect(sbar, ((float)colorbar_index) / 255.0);
-  global_colorbar_index=colorbar_index;
-  if(colorbar_index>=0){
-    float highlight_black[3]={0.0,0.0,0.0},highlight_red[3]={1.0,0.0,0.0},*highlight_color;
-    int cbmin, cbmax;
-
-    valindex = global_colorbar_index;
-    if(valindex<0)valindex=0;
-    if(valindex>255)valindex=255;
-    cci = colorbar_index;
-    if(ABS(colorbar_shift-1.0)>0.0001){
-      cci = SHIFT_VAL(cci, 0, 255, colorbar_shift);
-    }
-
-    if(setbw==1){
-      highlight_color=highlight_red;
-    }
-    else{
-      highlight_color=highlight_black;
-    }
-    cbmin = cci-colorbar_selection_width;
-    cbmax = cci+colorbar_selection_width;
-    if(cbmin<0){
-      cbmax = cbmax - cbmin;
-      cbmin = 0;
-    }
-    if(cbmax>255){
-      cbmin = cbmin - (cbmax-255);
-      cbmax = 255;
-    }
-    for(n=cbmin; n<cbmax+1; n++){
-      rgb_full[n][0]=highlight_color[0];
-      rgb_full[n][1]=highlight_color[1];
-      rgb_full[n][2]=highlight_color[2];
-      rgb_full[n][3]=transparent_level_local;
-    }
-  }
-  if(show_extreme_mindata==1){
-    rgb_full[0][0]=rgb_below_min[0]/255.0;
-    rgb_full[0][1]=rgb_below_min[1]/255.0;
-    rgb_full[0][2]=rgb_below_min[2]/255.0;
-  }
-  if(show_extreme_maxdata==1){
-    rgb_full[255][0]=rgb_above_max[0]/255.0;
-    rgb_full[255][1]=rgb_above_max[1]/255.0;
-    rgb_full[255][2]=rgb_above_max[2]/255.0;
-  }
+  CreateColorTable(sbar->colorbar, &options, rgb_full);
   if(rgb2_ini!=NULL){
     rgb2ptr=rgb2_ini;
   }

@@ -1041,4 +1041,47 @@ void CreateColorTable(const colorbardata *cbi, const color_options *options,
       }
     }
   }
+  if(options->colorbar_index >= 0) {
+    float highlight_black[3] = {0.0, 0.0, 0.0},
+          highlight_red[3] = {1.0, 0.0, 0.0}, *highlight_color;
+    int cbmin, cbmax;
+
+    int cci = options->colorbar_index;
+    if(ABS(options->colorbar_shift - 1.0) > 0.0001) {
+      cci = SHIFT_VAL(cci, 0, 255, options->colorbar_shift);
+    }
+
+    if(options->setbw == 1) {
+      highlight_color = highlight_red;
+    }
+    else {
+      highlight_color = highlight_black;
+    }
+    cbmin = cci - options->colorbar_selection_width;
+    cbmax = cci + options->colorbar_selection_width;
+    if(cbmin < 0) {
+      cbmax = cbmax - cbmin;
+      cbmin = 0;
+    }
+    if(cbmax > 255) {
+      cbmin = cbmin - (cbmax - 255);
+      cbmax = 255;
+    }
+    for(int n = cbmin; n < cbmax + 1; n++) {
+      rgba[n][0] = highlight_color[0];
+      rgba[n][1] = highlight_color[1];
+      rgba[n][2] = highlight_color[2];
+      rgba[n][3] = transparent_level_local;
+    }
+  }
+  if(options->show_extreme_mindata == 1) {
+    rgba[0][0] = options->rgb_below_min[0] / 255.0;
+    rgba[0][1] = options->rgb_below_min[1] / 255.0;
+    rgba[0][2] = options->rgb_below_min[2] / 255.0;
+  }
+  if(options->show_extreme_maxdata == 1) {
+    rgba[255][0] = options->rgb_above_max[0] / 255.0;
+    rgba[255][1] = options->rgb_above_max[1] / 255.0;
+    rgba[255][2] = options->rgb_above_max[2] / 255.0;
+  }
 }

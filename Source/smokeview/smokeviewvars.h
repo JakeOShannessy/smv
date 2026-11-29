@@ -1058,6 +1058,7 @@ SVEXTERN int showtime, showtime2, showplot3d, showpatch, showslice, showvslice, 
 SVEXTERN int SVDECL(vis_slice_contours,0);
 SVEXTERN int showiso_colorbar;
 SVEXTERN int SVDECL(visgridloc,0);
+// TODO: remove once horizontal matches vertical
 SVEXTERN int SVDECL(valindex,0);
 
 SVEXTERN int SVDECL(update_co2_colorbar_index, 0);

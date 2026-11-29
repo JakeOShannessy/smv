@@ -164,6 +164,14 @@ typedef struct {
   // bool
   int colorbar_flip;
   int colorbar_linewidth;
+  int colorbar_index;
+  float colorbar_shift;
+  int colorbar_selection_width;
+  int setbw;
+  int show_extreme_mindata;
+  int show_extreme_maxdata;
+  unsigned char rgb_below_min[3];
+  unsigned char rgb_above_max[3];
 } color_options;
 
 /**
