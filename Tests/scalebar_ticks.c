@@ -1,10 +1,12 @@
 #include "colorbars.h"
 #include "dmalloc.h"
 #include "file_util.h"
-#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+// These are tests so we'll always want the asserts to run
+#undef NDEBUG
+#include <assert.h>
 
 int MakeUniformScalebarTicks(scalebarticks *sbt, float start, float end,
                              int n_ticks, int ndecimals, int fixed_point);
