@@ -1693,8 +1693,6 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
 // slice data, but it is applied to all legends, meaning boundary data wil not
 // match
 void DrawVerticalColorbarRegLabelsTicks(scalebar *sbar, scalebarticks *sbt,int leftslice, int has_selected, float selected_value) {
-  int iposition;
-
   // The foreground_color will be the color of the text
   GLfloat *foreground_color;
 
@@ -1703,8 +1701,6 @@ void DrawVerticalColorbarRegLabelsTicks(scalebar *sbar, scalebarticks *sbt,int l
   max_colorbar_label_width = GetStringWidth("123456");
 
   foreground_color = &(foregroundcolor[0]);
-
-  // iposition = -1;
   glPushMatrix();
   glTranslatef(vcolorbar_left_pos - colorbar_label_width,
                -VP_vcolorbar.text_height / 2.0, 0.0);
