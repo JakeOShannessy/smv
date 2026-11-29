@@ -732,8 +732,8 @@ void DrawHorizontalColorbarReg(void){
 
 /* ------------------ DrawVerticalColorbarReg ------------------------ */
 
-void DrawVerticalColorbarReg(int vcolorbar_down_pos, int vcolorbar_top_pos,
-                             int nrgb_full, float rgb_full[][4]) {
+void DrawVerticalColorbarReg(int vcolorbar_down_pos_local, int vcolorbar_top_pos_local,
+                             int nrgb_full, float rgb_full_local[][4]) {
   int i;
 
   glBegin(GL_QUADS);
@@ -742,13 +742,13 @@ void DrawVerticalColorbarReg(int vcolorbar_down_pos, int vcolorbar_top_pos,
     float yy, yy2;
     int i3;
 
-    rgb_cb = rgb_full[i];
+    rgb_cb = rgb_full_local[i];
 
-    yy = MIX2(i, 255, vcolorbar_top_pos, vcolorbar_down_pos);
-    yy2 = MIX2(i + 1, 255, vcolorbar_top_pos, vcolorbar_down_pos);
+    yy = MIX2(i, 255, vcolorbar_top_pos_local, vcolorbar_down_pos_local);
+    yy2 = MIX2(i + 1, 255, vcolorbar_top_pos_local, vcolorbar_down_pos_local);
     i3 = i + 1;
     if(i == nrgb_full - 2)i3 = i;
-    rgb_cb2 = rgb_full[i3];
+    rgb_cb2 = rgb_full_local[i3];
 
     if(rgb_cb[3]>0.0 && rgb_cb2[3]>0.0){
       glColor4fv(rgb_cb);
@@ -985,8 +985,8 @@ void DrawHorizontalColorbars(void){
 
 /* ------------------ DrawVerticalColorbars ------------------------ */
 
-void DrawVerticalColorbars(int vcolorbar_top_pos, int vcolorbar_down_pos,
-                           int nrgb_full, float rgb_full[][4]) {
+void DrawVerticalColorbars(int vcolorbar_top_pos_local, int vcolorbar_down_pos_local,
+                           int nrgb_full, float rgb_full_local[][4]) {
   int i;
   int showcfast_local = 0;
   int show_slice_colorbar_local = 0;
@@ -1012,7 +1012,7 @@ void DrawVerticalColorbars(int vcolorbar_top_pos, int vcolorbar_down_pos,
     if(showplot3d==1&&contour_type==STEPPED_CONTOURS){
       float top_hat;
 
-      top_hat = vcolorbar_top_pos*(float)(global_scase.nrgb - 3) / (float)(global_scase.nrgb - 2)+vcolorbar_down_pos/(float)(global_scase.nrgb-2);
+      top_hat = vcolorbar_top_pos_local*(float)(global_scase.nrgb - 3) / (float)(global_scase.nrgb - 2)+vcolorbar_down_pos_local/(float)(global_scase.nrgb-2);
 
       glBegin(GL_QUADS);
       for(i = 0; i < global_scase.nrgb-2; i++){
@@ -1020,8 +1020,8 @@ void DrawVerticalColorbars(int vcolorbar_top_pos, int vcolorbar_down_pos,
         float ybot, ytop;
 
         rgb_plot3d_local = rgb_plot3d_contour[i];
-        ybot = MIX2(  i,global_scase.nrgb-3,top_hat,vcolorbar_down_pos);
-        ytop = MIX2(i+1,global_scase.nrgb-3,top_hat,vcolorbar_down_pos);
+        ybot = MIX2(  i,global_scase.nrgb-3,top_hat,vcolorbar_down_pos_local);
+        ytop = MIX2(i+1,global_scase.nrgb-3,top_hat,vcolorbar_down_pos_local);
 
         if(rgb_plot3d_local[3]!=0.0){
           glColor4fv(rgb_plot3d_local);
@@ -1041,8 +1041,8 @@ void DrawVerticalColorbars(int vcolorbar_top_pos, int vcolorbar_down_pos,
         rgb_plot3d_local = rgb_plot3d_contour[global_scase.nrgb-2];
         barmid = (vcolorbar_left_pos+vcolorbar_right_pos)/2.0;
         i=-1;
-        ytop = MIX2(i+0.5,global_scase.nrgb-3,vcolorbar_top_pos,vcolorbar_down_pos);
-        ybot = MIX2(i+1,global_scase.nrgb-3,vcolorbar_top_pos,vcolorbar_down_pos);
+        ytop = MIX2(i+0.5,global_scase.nrgb-3,vcolorbar_top_pos_local,vcolorbar_down_pos_local);
+        ybot = MIX2(i+1,global_scase.nrgb-3,vcolorbar_top_pos_local,vcolorbar_down_pos_local);
 
         if(have_extreme_mindata==1||have_extreme_maxdata==1)glEnable(GL_POLYGON_SMOOTH);
 
@@ -1057,8 +1057,8 @@ void DrawVerticalColorbars(int vcolorbar_top_pos, int vcolorbar_down_pos,
         }
 
         i=global_scase.nrgb-2;
-        ybot = MIX2(i,global_scase.nrgb-3,vcolorbar_top_pos,vcolorbar_down_pos);
-        ytop = MIX2(i+0.5,global_scase.nrgb-3,vcolorbar_top_pos,vcolorbar_down_pos);
+        ybot = MIX2(i,global_scase.nrgb-3,vcolorbar_top_pos_local,vcolorbar_down_pos_local);
+        ytop = MIX2(i+0.5,global_scase.nrgb-3,vcolorbar_top_pos_local,vcolorbar_down_pos_local);
 
         rgb_plot3d_local = rgb_plot3d_contour[global_scase.nrgb-1];
         if(show_extreme_maxdata==1&&have_extreme_maxdata==1&&rgb_plot3d_local[3]!=0.0){
@@ -1075,8 +1075,8 @@ void DrawVerticalColorbars(int vcolorbar_top_pos, int vcolorbar_down_pos,
     else{
 
       // -------------- draw all other colorbars ------------
-      DrawVerticalColorbarReg(vcolorbar_down_pos, vcolorbar_top_pos, nrgb_full,
-                              rgb_full);
+      DrawVerticalColorbarReg(vcolorbar_down_pos_local, vcolorbar_top_pos_local, nrgb_full,
+                              rgb_full_local);
     }
     if(show_extreme_mindata==1||show_extreme_maxdata==1){
       float barmid;
@@ -1087,20 +1087,20 @@ void DrawVerticalColorbars(int vcolorbar_top_pos, int vcolorbar_down_pos,
 
       if(show_extreme_mindata==1&&have_extreme_mindata==1){
         glBegin(GL_TRIANGLES);
-        glColor4fv(rgb_full[0]);
+        glColor4fv(rgb_full_local[0]);
 
-        glVertex2f( vcolorbar_left_pos, vcolorbar_down_pos);
-        glVertex2f(            barmid, vcolorbar_down_pos-0.866*vcolorbar_delta);
-        glVertex2f(vcolorbar_right_pos, vcolorbar_down_pos);
+        glVertex2f( vcolorbar_left_pos, vcolorbar_down_pos_local);
+        glVertex2f(            barmid, vcolorbar_down_pos_local-0.866*vcolorbar_delta);
+        glVertex2f(vcolorbar_right_pos, vcolorbar_down_pos_local);
         glEnd();
       }
 
       if(show_extreme_maxdata==1&&have_extreme_maxdata==1){
         glBegin(GL_TRIANGLES);
-        glColor4fv(rgb_full[nrgb_full-1]);
-        glVertex2f(vcolorbar_right_pos, vcolorbar_top_pos);
-        glVertex2f(            barmid, vcolorbar_top_pos+0.866*vcolorbar_delta);
-        glVertex2f( vcolorbar_left_pos, vcolorbar_top_pos);
+        glColor4fv(rgb_full_local[nrgb_full-1]);
+        glVertex2f(vcolorbar_right_pos, vcolorbar_top_pos_local);
+        glVertex2f(            barmid, vcolorbar_top_pos_local+0.866*vcolorbar_delta);
+        glVertex2f( vcolorbar_left_pos, vcolorbar_top_pos_local);
         glEnd();
       }
       if(have_extreme_mindata==1||have_extreme_maxdata==1)glDisable(GL_POLYGON_SMOOTH);
