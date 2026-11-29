@@ -1047,6 +1047,10 @@ void ColorbarMenu(int value){
   }
   if(value>-10){
     UpdateRGBColors(colorbar_select_index);
+    if(global_scalebar_def != NULL && global_scalebar != NULL) {
+      UpdateScalebar(global_scalebar_def);
+      RenderScalebar(global_scalebar_def, global_scalebar);
+    }
   }
 }
 

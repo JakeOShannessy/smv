@@ -380,4 +380,11 @@ typedef struct _showstatus {
   int slcf;
   int bndf;
 } showstatus;
+
+typedef struct {
+  int bottom;
+  int left;
+  int right;
+  int top;
+} screen_pos;
 #endif

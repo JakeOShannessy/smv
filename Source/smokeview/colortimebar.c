@@ -1,5 +1,6 @@
 #include "dmalloc.h"
 #include "options.h"
+#include "shared_structures.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -732,33 +733,62 @@ void DrawHorizontalColorbarReg(void){
 
 /* ------------------ DrawVerticalColorbarReg ------------------------ */
 
-void DrawVerticalColorbarReg(int vcolorbar_down_pos_local, int vcolorbar_top_pos_local,
-                             int nrgb_full_local, float rgb_full_local[][4]) {
-  int i;
+void DrawVerticalColorbarReg(scalebar *sbar, screen_pos pos, int use_bw,
+                             float alpha) {
+  colorbardata *cbi = sbar->colorbar;
 
-  glBegin(GL_QUADS);
-  for(i = 0; i < nrgb_full_local - 1; i++){
-    float *rgb_cb, *rgb_cb2;
-    float yy, yy2;
-    int i3;
-
-    rgb_cb = rgb_full_local[i];
-
-    yy = MIX2(i, 255, vcolorbar_top_pos_local, vcolorbar_down_pos_local);
-    yy2 = MIX2(i + 1, 255, vcolorbar_top_pos_local, vcolorbar_down_pos_local);
-    i3 = i + 1;
-    if(i == nrgb_full_local - 2)i3 = i;
-    rgb_cb2 = rgb_full_local[i3];
-
-    if(rgb_cb[3]>0.0 && rgb_cb2[3]>0.0){
-      glColor4fv(rgb_cb);
-      glVertex2f(vcolorbar_left_pos, yy);
-      glVertex2f(vcolorbar_right_pos, yy);
-
-      glColor4fv(rgb_cb2);
-      glVertex2f(vcolorbar_right_pos, yy2);
-      glVertex2f(vcolorbar_left_pos, yy2);
+  // If there is a selected contour, find which the indices where we should
+  // start switching to the contour and which we should stop.
+  int selection_start_index = -1;
+  int selection_end_index = -1;
+  if(sbar->has_selected) {
+    // Selected value is a value in [0,1].
+    float selected_value = sbar->selected_value;
+    // Scale this as per the power law if required. TODO: the current
+    // behaviour is unlikely to be what we want as we only want the power law
+    // acting on real values, not fractions like this.
+    if(sbar->has_power_law) {
+      selected_value = pow(selected_value, sbar->power_law_value);
     }
+    // Convert that to a colorbar index value, an integer in the range
+    // [0,MAXRGB-1].
+    int selected_index = (int)lroundf(selected_value * ((float)(MAXRGB - 1)));
+    // That is only a single value, we need to color a range which is a
+    // specified width around that value.
+    selection_start_index = selected_index - sbar->selection_width;
+    selection_end_index = selected_index + sbar->selection_width;
+  }
+  // There are two different highlight colors used depending on whether use_bw
+  // is true.
+  float highlight_black[3] = {0.0, 0.0, 0.0};
+  float highlight_red[3] = {1.0, 0.0, 0.0};
+  const float *contour_color = use_bw == 1 ? highlight_red : highlight_black;
+  glBegin(GL_QUADS);
+  for(int i = 0; i < MAXRGB - 1; i++) {
+    if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0) continue;
+    // Is this index in the selected contour range
+    int start_in_selection =
+        i >= selection_start_index && i <= selection_end_index;
+    // Is the next index in the selected contour range
+    int end_in_selection =
+        i + 1 >= selection_start_index && i + 1 <= selection_end_index;
+    // The color at this step
+    const float *rgb_cb =
+        start_in_selection ? contour_color : cbi->colorbar_rgb + 3 * i;
+    // The color at the next step
+    const float *rgb_cb_next =
+        end_in_selection ? contour_color : cbi->colorbar_rgb + 3 * (i + 1);
+
+    float start_y = MIX2(i, MAXRGB - 1, pos.top, pos.bottom);
+    float end_y = MIX2(i + 1, MAXRGB - 1, pos.top, pos.bottom);
+    // Start of the colorbar
+    glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
+    glVertex2f(pos.left, start_y);
+    glVertex2f(pos.right, start_y);
+    // End of the colorbar
+    glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
+    glVertex2f(pos.right, end_y);
+    glVertex2f(pos.left, end_y);
   }
   glEnd();
 }
@@ -1075,8 +1105,13 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local, int vcolorbar_down_pos_l
     else{
 
       // -------------- draw all other colorbars ------------
-      DrawVerticalColorbarReg(vcolorbar_down_pos_local, vcolorbar_top_pos_local, nrgb_full_local,
-                              rgb_full_local);
+      screen_pos vcolorbar_pos = {0};
+      vcolorbar_pos.bottom = vcolorbar_down_pos_local;
+      vcolorbar_pos.left = vcolorbar_left_pos;
+      vcolorbar_pos.right = vcolorbar_right_pos;
+      vcolorbar_pos.top = vcolorbar_top_pos_local;
+      DrawVerticalColorbarReg(GetGlobalScalebar(), vcolorbar_pos, setbw,
+                              use_transparency_data ? transparent_level : 1.0);
     }
     if(show_extreme_mindata==1||show_extreme_maxdata==1){
       float barmid;
@@ -1483,6 +1518,7 @@ void SetScalebarSelect(scalebar *sbar, float fract) {
   if (fract >=0) {
     sbar->has_selected = 1;
     sbar->selected_value = fract;
+    sbar->selection_width = colorbar_selection_width;
   } else {
     sbar->has_selected = 0;
     sbar->selected_value = -1.0;
@@ -1566,6 +1602,7 @@ void RenderScalebar(scalebar_def *sbar_def, scalebar *sbar) {
     AppendScalebarLegend(sbar, sbar_def->bndf_legend);
   }
   // TODO: add the other types
+  sbar->colorbar = sbar_def->colorbar;
 }
 
 void UpdateScalebar(scalebar_def *sbar) {
@@ -1611,6 +1648,8 @@ void UpdateScalebarSlcf(scalebar_def *sbar) {
   ClearScalebarLegend(sbar->slcf_legend);
   FREEMEMORY(sbar->slcf_legend);
   sbar->slcf_legend = sbl;
+  // TODO: the scalebar should own its own colorbar rather than having a pointer
+  sbar->colorbar = colorbars.colorbarinfo + colorbartype;
 }
 
 void UpdateScalebarBndf(scalebar_def *sbar) {
@@ -1646,6 +1685,7 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
   ClearScalebarLegend(sbar->bndf_legend);
   FREEMEMORY(sbar->bndf_legend);
   sbar->bndf_legend = sbl;
+  sbar->colorbar = colorbars.colorbarinfo + colorbartype;
 }
 
 // TODO: The power-law normalization (or colorbar shift) is only applied to

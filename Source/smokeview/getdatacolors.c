@@ -1007,8 +1007,10 @@ void UpdateRGBColors(int colorbar_index){
   void SetScalebarPowerLaw(scalebar *sbar, float shift);
   SetScalebarPowerLaw(GetGlobalScalebar(),colorbar_shift);
   if(colorbars.colorbarinfo!=NULL){
+    // Get the colorbar from the scalebar
+    colorbardata *cbi = GetGlobalScalebar()->colorbar;
+
     unsigned char *alpha_rgb;
-    colorbardata *cbi;
 
     cbi = colorbars.colorbarinfo + colorbartype;
 

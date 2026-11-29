@@ -107,8 +107,7 @@ typedef struct _scalebar {
   scalebar_legend *legends;
   /// @brief The number of legends, the length of the legends field.
   int n_legends;
-  /// @brief The color scheme that will be
-  /// used for the scale bar (future use).
+  /// @brief The color scheme that will be used for the scale bar.
   colorbardata *colorbar;
   char *units;
   /// @brief A single contour value has been set and the value in selected_value
@@ -119,6 +118,7 @@ typedef struct _scalebar {
   /// be valid if has_selected is true. As all legends must share a single
   /// value, this is just a value in the range [0,1].
   float selected_value;
+  int selection_width;
   /// @brief A power-law transform is applied
   int has_power_law;
   /// @brief The value of the power law transform in the range (0,∞)
@@ -129,8 +129,7 @@ typedef struct _scalebar_def {
   // TODO: some states are incompatible
   scalebar_legend *slcf_legend;
   scalebar_legend *bndf_legend;
-  /// @brief The color scheme that will be
-  /// used for the scale bar (future use).
+  /// @brief The color scheme that will be used for the scale bar (future use).
   colorbardata *colorbar;
 } scalebar_def;
 
