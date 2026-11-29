@@ -998,6 +998,8 @@ void UpdateRGBColors(int colorbar_index){
   int vent_offset, outline_offset;
   facedata *facej;
   float transparent_level_local=1.0;
+  float rgb_full2[MAXRGB][4];
+
 
   if(use_transparency_data==1)transparent_level_local=transparent_level;
 
