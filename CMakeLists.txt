@@ -171,6 +171,13 @@ if (VENDORED_LIBS)
     if (WIN32)
         add_subdirectory(Source/LIBS/pthreads)
     endif()
+    FetchContent_Declare(
+        json-c-git
+        SOURCE_DIR ${CMAKE_BINARY_DIR}/json-c/json-c
+        GIT_REPOSITORY https://github.com/json-c/json-c.git
+        GIT_TAG        890efe91ae8862b29385823a94e2ca1217ee461d
+    )
+    FetchContent_MakeAvailable(json-c-git)
 else()
     find_package(GLEW REQUIRED)
     find_package(JPEG REQUIRED)

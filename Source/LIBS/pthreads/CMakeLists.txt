@@ -11,9 +11,10 @@ if (WIN32)
 endif ()
 
 add_library(pthread_static STATIC ${FILES})
-target_compile_definitions(pthread_static PUBLIC PTW32_BUILD PTW32_STATIC_LIB)
 #TODO: only for windows (not gcc)
-add_compile_definitions(HAVE_STRUCT_TIMESPEC)
+# HAVE_STRUCT_TIMESPEC must be PUBLIC so consumers of pthread.h don't redefine
+# struct timespec (already provided by the UCRT <time.h>).
+target_compile_definitions(pthread_static PUBLIC PTW32_BUILD PTW32_STATIC_LIB HAVE_STRUCT_TIMESPEC)
 target_include_directories(pthread_static PUBLIC ".")
 set_target_properties(pthread_static PROPERTIES OUTPUT_NAME "pthread")
 # IntelLLVM and clang warnings
