@@ -178,6 +178,13 @@ if (VENDORED_LIBS)
         GIT_TAG        890efe91ae8862b29385823a94e2ca1217ee461d
     )
     FetchContent_MakeAvailable(json-c-git)
+    # json-c is third-party code that relies on C11 (e.g. repeated typedefs), so
+    # don't build it with our C99 setting or our strict warning flags.
+    if (TARGET json-c)
+        set_target_properties(json-c PROPERTIES
+            C_STANDARD 11
+            COMPILE_WARNING_AS_ERROR OFF)
+    endif()
 else()
     find_package(GLEW REQUIRED)
     find_package(JPEG REQUIRED)
