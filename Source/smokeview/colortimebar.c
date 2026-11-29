@@ -733,11 +733,11 @@ void DrawHorizontalColorbarReg(void){
 /* ------------------ DrawVerticalColorbarReg ------------------------ */
 
 void DrawVerticalColorbarReg(int vcolorbar_down_pos_local, int vcolorbar_top_pos_local,
-                             int nrgb_full, float rgb_full_local[][4]) {
+                             int nrgb_full_local, float rgb_full_local[][4]) {
   int i;
 
   glBegin(GL_QUADS);
-  for(i = 0; i < nrgb_full - 1; i++){
+  for(i = 0; i < nrgb_full_local - 1; i++){
     float *rgb_cb, *rgb_cb2;
     float yy, yy2;
     int i3;
@@ -747,7 +747,7 @@ void DrawVerticalColorbarReg(int vcolorbar_down_pos_local, int vcolorbar_top_pos
     yy = MIX2(i, 255, vcolorbar_top_pos_local, vcolorbar_down_pos_local);
     yy2 = MIX2(i + 1, 255, vcolorbar_top_pos_local, vcolorbar_down_pos_local);
     i3 = i + 1;
-    if(i == nrgb_full - 2)i3 = i;
+    if(i == nrgb_full_local - 2)i3 = i;
     rgb_cb2 = rgb_full_local[i3];
 
     if(rgb_cb[3]>0.0 && rgb_cb2[3]>0.0){
@@ -986,7 +986,7 @@ void DrawHorizontalColorbars(void){
 /* ------------------ DrawVerticalColorbars ------------------------ */
 
 void DrawVerticalColorbars(int vcolorbar_top_pos_local, int vcolorbar_down_pos_local,
-                           int nrgb_full, float rgb_full_local[][4]) {
+                           int nrgb_full_local, float rgb_full_local[][4]) {
   int i;
   int showcfast_local = 0;
   int show_slice_colorbar_local = 0;
@@ -1075,7 +1075,7 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local, int vcolorbar_down_pos_l
     else{
 
       // -------------- draw all other colorbars ------------
-      DrawVerticalColorbarReg(vcolorbar_down_pos_local, vcolorbar_top_pos_local, nrgb_full,
+      DrawVerticalColorbarReg(vcolorbar_down_pos_local, vcolorbar_top_pos_local, nrgb_full_local,
                               rgb_full_local);
     }
     if(show_extreme_mindata==1||show_extreme_maxdata==1){
@@ -1097,7 +1097,7 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local, int vcolorbar_down_pos_l
 
       if(show_extreme_maxdata==1&&have_extreme_maxdata==1){
         glBegin(GL_TRIANGLES);
-        glColor4fv(rgb_full_local[nrgb_full-1]);
+        glColor4fv(rgb_full_local[nrgb_full_local-1]);
         glVertex2f(vcolorbar_right_pos, vcolorbar_top_pos_local);
         glVertex2f(            barmid, vcolorbar_top_pos_local+0.866*vcolorbar_delta);
         glVertex2f( vcolorbar_left_pos, vcolorbar_top_pos_local);
