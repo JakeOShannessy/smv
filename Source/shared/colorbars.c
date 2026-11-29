@@ -817,21 +817,24 @@ float *GetColorPtr(smv_case *scase, float *color){
  * requested is invalid.
  */
 int MakeUniformScalebarTicks(scalebarticks *sbt, float start, float end,
-                             int n_ticks, int ndecimals, int fixed_point) {
+                             int n_ticks, int ndecimals, int fixed_point, float colorbar_shift_value) {
   float range = end - start;
   if(n_ticks < 2) return 1;
-  float dt = range / (float)(n_ticks - 1);
   NEWMEMORY(sbt->ticks, n_ticks * sizeof(float));
   NEWMEMORY(sbt->tick_labels, n_ticks * sizeof(char *));
   sbt->n_ticks = n_ticks;
   for(int n = 0; n < n_ticks; n++) {
-    float tval = start + n * dt;
+    // The fractional position along the length of the scale bar
+    float position = (float)n/(float)(n_ticks-1);
+    // Those positions converted to the phyiscal values (accounting for any
+    // power-law transformation) TODO: check for other scaling laws
+    float physical_value = start + range * pow(position, 1.0 / colorbar_shift_value);
     // Set the value in the value array
-    sbt->ticks[n] = tval;
+    sbt->ticks[n] = physical_value;
     // TODO: we assume a buffer length of 11 here, that's not founded on anything in particular.
     NEWMEMORY(sbt->tick_labels[n], 11 * sizeof(char));
     // Render the value to a string in the string array
-    Float2String(sbt->tick_labels[n], tval, ndecimals, fixed_point);
+    Float2String(sbt->tick_labels[n], physical_value, ndecimals, fixed_point);
   }
   sbt->start_value = start;
   sbt->end_value = end;

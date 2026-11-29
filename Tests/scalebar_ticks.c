@@ -8,8 +8,6 @@
 #undef NDEBUG
 #include <assert.h>
 
-int MakeUniformScalebarTicks(scalebarticks *sbt, float start, float end,
-                             int n_ticks, int ndecimals, int fixed_point);
 int MakeNonUniformScalebarTicks(scalebarticks *sbt, float *ticks, int n_ticks,
                                 float start, float end, int ndecimals,
                                 int fixed_point);
@@ -23,7 +21,7 @@ int main(int argc, char **argv) {
   SetStdOut(stdout);
   {
     scalebarticks sbt = {0};
-    int ret = MakeUniformScalebarTicks(&sbt, 5, 10, 3, 3, 0);
+    int ret = MakeUniformScalebarTicks(&sbt, 5, 10, 3, 3, 0,1.0);
     assert(!ret);
     assert(sbt.n_ticks == 3);
     for(int i = 0; i < sbt.n_ticks; i++) {

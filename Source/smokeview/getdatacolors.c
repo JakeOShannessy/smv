@@ -1004,6 +1004,8 @@ void UpdateRGBColors(int colorbar_index){
   InitCadColors();
   InitRGB();
   nrgb_full = MAXRGB;
+  void SetScalebarPowerLaw(scalebar *sbar, float shift);
+  SetScalebarPowerLaw(GetGlobalScalebar(),colorbar_shift);
   if(colorbars.colorbarinfo!=NULL){
     unsigned char *alpha_rgb;
     colorbardata *cbi;

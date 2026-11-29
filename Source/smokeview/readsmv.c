@@ -2089,7 +2089,7 @@ void *ReadKeyboard(void *arg){
 
     ThreadLock(readkeyboard_threads);
     if(runscript==0&&abort_vis==0){
-      if(ReadCharNonblocking(&key_char)==1 || 
+      if(ReadCharNonblocking(&key_char)==1 ||
         (IsMouseInWindow()==1&&IsLeftMousePressed()==1)
         ){
         abort_vis = 1;
@@ -3154,6 +3154,8 @@ static int ReadIni2(const char *inifile){
       fgets(buffer, 255, stream);
       sscanf(buffer, " %i %i %f %i %i %i %i %i %i %i", &research_mode, &dummy, &colorbar_shift, &ncolorlabel_digits, &force_fixedpoint, &ngridloc_digits, &sliceval_ndigits, &force_exponential, &force_decimal, &force_zero_pad);
       colorbar_shift = CLAMP(colorbar_shift, COLORBAR_SHIFT_MIN, COLORBAR_SHIFT_MAX);
+      void SetScalebarPowerLaw(scalebar *sbar, float shift);
+      SetScalebarPowerLaw(GetGlobalScalebar(),colorbar_shift);
       if(research_mode==1&&research_mode_override==0)research_mode=0;
       ncolorlabel_digits = CLAMP(ncolorlabel_digits, COLORBAR_NDECIMALS_MIN, COLORBAR_NDECIMALS_MAX);
       sliceval_ndigits   = CLAMP(sliceval_ndigits, 0, 10);
@@ -4985,7 +4987,7 @@ static int ReadIni2(const char *inifile){
       int render_overwrite_local = -1;
 
       fgets(buffer, 255, stream);
-      sscanf(buffer, "%i %i %i %i", 
+      sscanf(buffer, "%i %i %i %i",
         &render_filetype, &movie_filetype, &render_resolution, &render_overwrite_local);
       if(render_overwrite_local != -1)render_overwrite  = CLAMP(render_overwrite_local,0,1);
       RenderCB(RENDER_RESOLUTION);

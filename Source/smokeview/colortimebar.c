@@ -1489,6 +1489,16 @@ void SetScalebarSelect(scalebar *sbar, float fract) {
   }
 }
 
+void SetScalebarPowerLaw(scalebar *sbar, float shift) {
+  if (shift >=0) {
+    sbar->has_power_law = 1;
+    sbar->power_law_value = shift;
+  } else {
+    sbar->has_power_law = 0;
+    sbar->power_law_value = -1.0;
+  }
+}
+
 scalebar *GetGlobalScalebar() {
   // TODO: global_scalebar shouldn't be NULL if smokeview isn't configured for it.
   // Create or update the scalebar
@@ -1520,7 +1530,7 @@ void CreateScalebar(scalebar *sbar) {
     tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
   }
   if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
-                              0)) {
+                              0,colorbar_shift)) {
     fprintf(stderr, "couldn't create scalebar ticks");
     return;
   }
@@ -1586,7 +1596,7 @@ void UpdateScalebarSlcf(scalebar_def *sbar) {
     tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
   }
   if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
-                              0)) {
+                              0,colorbar_shift)) {
     fprintf(stderr, "couldn't create scalebar ticks");
     return;
   }
@@ -1622,7 +1632,7 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
     tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
   }
   if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
-                              0)) {
+                              0,colorbar_shift)) {
     fprintf(stderr, "couldn't create scalebar ticks");
     return;
   }
@@ -1641,7 +1651,7 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
 // TODO: The power-law normalization (or colorbar shift) is only applied to
 // slice data, but it is applied to all legends, meaning boundary data wil not
 // match
-void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice, int has_selected, float selected_value) {
+void DrawVerticalColorbarRegLabelsTicks(scalebar *sbar, scalebarticks *sbt,int leftslice, int has_selected, float selected_value) {
   int iposition;
 
   // The foreground_color will be the color of the text
@@ -1667,8 +1677,8 @@ void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice, int ha
       float value_at_position = sbt->ticks[i];
       // TODO this ticks are set out linearly then transformed, we want the transform first so that
       // ticks are still evenly distributed
-       if(ABS(colorbar_shift-1.0)>0.0001){
-        value_at_position = SHIFT_VAL(value_at_position, sbt->start_value, sbt->end_value, colorbar_shift);
+       if(sbar->has_power_law){
+        value_at_position = SHIFT_VAL(value_at_position, sbt->start_value, sbt->end_value, sbar->power_law_value);
       }
       // Get the vertical position based on the value
       float vert_position = MIX2(value_at_position - sbt->start_value,
@@ -1679,8 +1689,8 @@ void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice, int ha
       float tttval =
         selected_value * (sbt->end_value - sbt->start_value) + sbt->start_value;
       // Apply power-law normalization. This should probably be explicit in the scalebar definition.
-      if(ABS(colorbar_shift-1.0)>0.0001){
-        tttval = SHIFT_VAL(tttval, sbt->start_value, sbt->end_value, colorbar_shift);
+      if(sbar->has_power_law){
+        tttval = SHIFT_VAL(tttval, sbt->start_value, sbt->end_value, sbar->power_law_value);
       }
       // Don't draw the tick closest to the selected value
       if (has_selected&&ABS(value_at_position-tttval)<0.5*delta)continue;
@@ -1699,10 +1709,9 @@ void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice, int ha
     selected_value * (sbt->end_value - sbt->start_value) + sbt->start_value;
     float unshifted_value = tttval;
     // Apply power-law normalization. This should probably be explicit in the scalebar definition.
-    if(ABS(colorbar_shift-1.0)>0.0001){
-      tttval = SHIFT_VAL(tttval, sbt->start_value, sbt->end_value, colorbar_shift);
+    if(sbar->has_power_law){
+      tttval = SHIFT_VAL(tttval, sbt->start_value, sbt->end_value, sbar->power_law_value);
     }
-
     // TODO: we need to test colorbar shift
     Float2String(slicecolorlabel_ptr, unshifted_value,ncolorlabel_digits, force_fixedpoint);
     float  vert_position = MIX2(tttval - sbt->start_value, sbt->end_value - sbt->start_value, vcolorbar_top_pos, vcolorbar_down_pos);
@@ -1723,7 +1732,7 @@ void DrawVerticalScalebar(scalebar *sbar) {
   int leftslice = 0;
   for(int i = 0; i < sbar->n_legends; i++) {
     scalebar_legend *sbl = &sbar->legends[i];
-    DrawVerticalColorbarRegLabelsTicks(&sbl->ticks, leftslice, sbar->has_selected, sbar->selected_value);
+    DrawVerticalColorbarRegLabelsTicks(sbar, &sbl->ticks, leftslice, sbar->has_selected, sbar->selected_value);
     DrawVerticalColorbarRegLabelsTopLabels(&sbl->labels, leftslice);
     leftslice++;
   }

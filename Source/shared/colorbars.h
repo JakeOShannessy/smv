@@ -119,6 +119,10 @@ typedef struct _scalebar {
   /// be valid if has_selected is true. As all legends must share a single
   /// value, this is just a value in the range [0,1].
   float selected_value;
+  /// @brief A power-law transform is applied
+  int has_power_law;
+  /// @brief The value of the power law transform in the range (0,∞)
+  float power_law_value;
 } scalebar;
 
 typedef struct _scalebar_def {
@@ -216,7 +220,7 @@ EXTERNCPP void GetColorDist(colorbardata *cbi, int option, float *min,
                             float *max);
 EXTERNCPP int MakeUniformScalebarTicks(scalebarticks *sbt, float start,
                                        float end, int n_ticks, int ndecimals,
-                                       int fixed_point);
+                                       int fixed_point, float colorbar_shift_value);
 EXTERNCPP int MakeNonUniformScalebarTicks(scalebarticks *sbt,
                                           float *tick_values, int n_ticks,
                                           float start, float end, int ndecimals,

@@ -1453,6 +1453,10 @@ extern "C" void GLUILabelsCB(int var){
       break;
   case LABELS_colorbar_shift:
     UpdateRGBColors(colorbar_select_index);
+    if(global_scalebar_def != NULL && global_scalebar != NULL) {
+      UpdateScalebar(global_scalebar_def);
+      RenderScalebar(global_scalebar_def, global_scalebar);
+    }
     break;
  // vis_colorbar      state
  //    0/COLORBAR_HIDDEN               hidden
