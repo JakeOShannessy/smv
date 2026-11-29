@@ -1714,6 +1714,8 @@ void UnitsMenu(int value){
   else if(value==MENU_UNITS_SHOWALL){
     show_all_units = 1 - show_all_units;
   }
+  UpdateScalebar(global_scalebar_def);
+  RenderScalebar(global_scalebar_def, global_scalebar);
   updatemenu=1;
   GLUTPOSTREDISPLAY;
 }

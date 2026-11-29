@@ -95,6 +95,10 @@ void InitUnitDefs(void){
   CheckMemory;
 }
 
+float ConvertUnits(f_unit unit, float val) {
+  return unit.scale[0] * val + unit.scale[1];
+}
+
 /* ------------------ GetUnitVal ------------------------ */
 
 float GetUnitVal(const char *unittype, float oldval, int ndecimals){
@@ -107,12 +111,10 @@ float GetUnitVal(const char *unittype, float oldval, int ndecimals){
   for(i=0; i<nunitclasses; i++){
     if(STRCMP(unitclasses[i].unitclass,unittype)==0){
       int unit_index;
-      float *scale;
       float val;
 
       unit_index = unitclasses[i].unit_index;
-      scale = unitclasses[i].units[unit_index].scale;
-      val =  scale[0]*oldval + scale[1];
+      val = ConvertUnits(unitclasses[i].units[unit_index], oldval);
       val = SIGN(val)*(float)((int)(ABS(val)*decimals[ndecimals] + 0.5))/decimals[ndecimals];
       return val;
     }

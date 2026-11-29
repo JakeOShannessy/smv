@@ -1328,6 +1328,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
     strcpy(labels->quantity, sb->label->shortlabel);
     strcpy(labels->units, sb->label->unit);
     GetUnitInfo(sb->label->unit, &sliceunitclass, &sliceunittype);
+    // Look up the chosen unit type and apply it.
     if(sliceunitclass >= 0 && sliceunitclass < nunitclasses) {
       if(sliceunittype > 0) {
         strcpy(labels->units,
@@ -1482,6 +1483,16 @@ void DrawVerticalColorbarRegLabelsTopLabels(top_labels *labels, int leftslice) {
   DrawVerticalTopLabels(labels, foreground_color, leftslice, 0);
 }
 
+scalebar *GetGlobalScalebar() {
+  // TODO: global_scalebar shouldn't be NULL if smokeview isn't configured for it.
+  // Create or update the scalebar
+  if(global_scalebar == NULL) {
+    NEWMEMORY(global_scalebar, sizeof(scalebar));
+    memset(global_scalebar, 0, sizeof(scalebar));
+  }
+  return global_scalebar;
+}
+
 void CreateScalebar(scalebar *sbar) {
   scalebarticks sbt = {0};
   float tttmin;
@@ -1490,6 +1501,17 @@ void CreateScalebar(scalebar *sbar) {
   if (GetStartEnd(&tttmin, &tttmax)) {
     fprintf(stderr, "could not load min/max");
     return;
+  }
+  int unitclass, unittype;
+  // TODO: this is just referring to slices, is that the right thing? Sometimes
+  // we might be looking at a boundary. This is almost certainly wrong as we're
+  // applying this to Isosurface, HVAC, and Plot3d
+  boundsdata *sb = slicebounds + slicefile_labelindex;
+  GetUnitInfo(sb->label->unit, &unitclass, &unittype);
+  // Scale for different units
+  if(unitclass >= 0 && unitclass < nunitclasses && unittype > 0) {
+    tttmin = ConvertUnits(unitclasses[unitclass].units[unittype], tttmin);
+    tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
   }
   if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
                               0)) {
@@ -1524,6 +1546,15 @@ void RenderScalebar(scalebar_def *sbar_def, scalebar *sbar) {
   // TODO: add the other types
 }
 
+void UpdateScalebar(scalebar_def *sbar) {
+  if(global_scalebar_def->slcf_legend != NULL) {
+    UpdateScalebarSlcf(global_scalebar_def);
+  }
+  if(global_scalebar_def->bndf_legend != NULL) {
+    UpdateScalebarBndf(global_scalebar_def);
+  }
+}
+
 void UpdateScalebarSlcf(scalebar_def *sbar) {
     scalebarticks sbt = {0};
   float tttmin;
@@ -1532,6 +1563,15 @@ void UpdateScalebarSlcf(scalebar_def *sbar) {
   if(GetStartEndSlcf(&tttmin, &tttmax)) {
     fprintf(stderr, "could not load min/max");
     return;
+  }
+  int unitclass, unittype;
+  // TODO: this is just referring to slices, is that the right thing? Sometimes we might be looking at a boundary
+  boundsdata *sb = slicebounds + slicefile_labelindex;
+  GetUnitInfo(sb->label->unit, &unitclass, &unittype);
+  // Scale for different units
+  if(unitclass >= 0 && unitclass < nunitclasses && unittype > 0) {
+    tttmin = ConvertUnits(unitclasses[unitclass].units[unittype], tttmin);
+    tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
   }
   if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
                               0)) {
@@ -1558,6 +1598,15 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
   if(GetStartEndBndf(&tttmin, &tttmax)) {
     fprintf(stderr, "could not load min/max");
     return;
+  }
+  int unitclass, unittype;
+  patchdata *patchi =
+      global_scase.patchinfo + global_scase.boundarytypes[iboundarytype];
+  GetUnitInfo(patchi->label.unit, &unitclass, &unittype);
+  // Scale for different units
+  if(unitclass >= 0 && unitclass < nunitclasses && unittype > 0) {
+    tttmin = ConvertUnits(unitclasses[unitclass].units[unittype], tttmin);
+    tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
   }
   if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
                               0)) {

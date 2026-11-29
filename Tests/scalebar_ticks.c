@@ -15,6 +15,12 @@ int MakeNonUniformScalebarTicks(scalebarticks *sbt, float *ticks, int n_ticks,
                                 int fixed_point);
 void FreeScalebarTicks(scalebarticks *sbt);
 
+// TODO: add a test that tick values are converted to the selected display unit,
+// not just the unit name. E.g., a temperature scale bar switched from C to F
+// should label 100 C as 212 F. This applies to every data type shown on a scale
+// bar. The conversion currently lives (or is missing) in smokeview's
+// colortimebar.c, so it will need to be callable from a test.
+
 int main(int argc, char **argv) {
   initMALLOC();
   SetStdOut(stdout);

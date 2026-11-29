@@ -243,6 +243,8 @@ EXTERNCPP void UpdateShowColorbar(int *showcfast_arg, int *show_slice_colorbar_a
 EXTERNCPP void UpdateTimeLabels(void);
 EXTERNCPP void UpdateOutlineMode(void);
 EXTERNCPP void CreateScalebar(scalebar *sbar);
+EXTERNCPP scalebar *GetGlobalScalebar();
+EXTERNCPP void UpdateScalebar(scalebar_def *sbar);
 EXTERNCPP void UpdateScalebarSlcf(scalebar_def *sbar);
 EXTERNCPP void UpdateScalebarBndf(scalebar_def *sbar);
 EXTERNCPP void RenderScalebar(scalebar_def *sbar_def, scalebar *sbar);
@@ -832,6 +834,7 @@ EXTERNCPP void GluiPostRedisplayOff(void);
 EXTERNCPP f_units *GetUnitClass(char *unit);
 EXTERNCPP void GetUnitInfo(const char *unitlabel, int *unitclass, int *unittype);
 EXTERNCPP float GetUnitVal(const char *unitlabel, float oldval, int ndecimals);
+EXTERNCPP float ConvertUnits(f_unit unit, float val);
 EXTERNCPP void InitUnitDefs(void);
 EXTERNCPP void InitUnits(void);
 EXTERNCPP void SetUnitVis(void);
