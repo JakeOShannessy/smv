@@ -382,9 +382,9 @@ typedef struct _showstatus {
 } showstatus;
 
 typedef struct {
-  int bottom;
+  int start;
   int left;
   int right;
-  int top;
-} screen_pos;
+  int end;
+} quad_position;
 #endif
