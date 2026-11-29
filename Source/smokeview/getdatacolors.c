@@ -1014,8 +1014,6 @@ void UpdateRGBColors(int colorbar_index){
 
     unsigned char *alpha_rgb;
 
-    cbi = colorbars.colorbarinfo + colorbartype;
-
     alpha_rgb = colorbars.colorbarinfo[colorbartype].colorbar_alpha;
     for(n=0; n<nrgb_full; n++){
       rgb_full[n][0]=cbi->colorbar_rgb[3*n];
