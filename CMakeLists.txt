@@ -184,6 +184,15 @@ if (VENDORED_LIBS)
         set_target_properties(json-c PROPERTIES
             C_STANDARD 11
             COMPILE_WARNING_AS_ERROR OFF)
+        # json-c's check_type_size(ssize_t) can fail with clang on Windows,
+        # leaving SIZEOF_SSIZE_T undefined and SSIZE_T_MAX unresolved.
+        if (WIN32)
+            if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+                target_compile_definitions(json-c PRIVATE SSIZE_T_MAX=9223372036854775807LL)
+            else()
+                target_compile_definitions(json-c PRIVATE SSIZE_T_MAX=2147483647)
+            endif()
+        endif()
         # Also neutralise any -Werror json-c or the toolchain adds itself.
         target_compile_options(json-c PRIVATE
             $<$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>,$<C_COMPILER_ID:AppleClang>>:-Wno-error>)

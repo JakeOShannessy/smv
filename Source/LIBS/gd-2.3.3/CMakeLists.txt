@@ -59,6 +59,11 @@ target_compile_definitions(gd_static PUBLIC
     -DHAVE_LIBJPEG
     -DBGDWIN32
     -DNONDLL
+)
+# These only matter when compiling gd itself. Keep them PRIVATE: as PUBLIC they
+# forced consumers to target Windows 2000/XP, hiding newer APIs such as
+# SHGetKnownFolderPath.
+target_compile_definitions(gd_static PRIVATE
     -DWINVER=0x0500
     -D_WIN32_WINNT=0x0500
     -D_WIN32_IE=0x0600
