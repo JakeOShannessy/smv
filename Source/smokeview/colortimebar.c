@@ -1491,9 +1491,11 @@ void CreateScalebar(scalebar *sbar) {
     fprintf(stderr, "could not load min/max");
     return;
   }
-  int res = MakeUniformScalebarTicks(&sbt, tttmin, tttmax,
-                                     global_scase.nrgb - 1, 4, 0);
-  assert(!res);
+  if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
+                              0)) {
+    fprintf(stderr, "couldn't create scalebar ticks");
+    return;
+  }
   // float ticks[5] = {20.0, 100.0, 120.0, 160.0, 235.0};
   // MakeNonUniformScalebarTicks(&sbt, ticks, 5, 20.0, 275.0, 3, 0);
   top_labels tplbs = {0};
@@ -1531,9 +1533,11 @@ void UpdateScalebarSlcf(scalebar_def *sbar) {
     fprintf(stderr, "could not load min/max");
     return;
   }
-  int res = MakeUniformScalebarTicks(&sbt, tttmin, tttmax,
-                                     global_scase.nrgb - 1, 4, 0);
-  assert(!res);
+  if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
+                              0)) {
+    fprintf(stderr, "couldn't create scalebar ticks");
+    return;
+  }
   // float ticks[5] = {20.0, 100.0, 120.0, 160.0, 235.0};
   // MakeNonUniformScalebarTicks(&sbt, ticks, 5, 20.0, 275.0, 3, 0);
   top_labels tplbs = {0};
@@ -1555,9 +1559,11 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
     fprintf(stderr, "could not load min/max");
     return;
   }
-  int res = MakeUniformScalebarTicks(&sbt, tttmin, tttmax,
-                                     global_scase.nrgb - 1, 4, 0);
-  assert(!res);
+  if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
+                              0)) {
+    fprintf(stderr, "couldn't create scalebar ticks");
+    return;
+  }
   // float ticks[5] = {20.0, 100.0, 120.0, 160.0, 235.0};
   // MakeNonUniformScalebarTicks(&sbt, ticks, 5, 20.0, 275.0, 3, 0);
   top_labels tplbs = {0};
