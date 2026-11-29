@@ -510,11 +510,6 @@ void SetupGlut(int argc, char **argv){
     InitOpenGL(PRINT);
     opengl_setup = 1;
   }
-
-  NewMemory((void **)&rgbptr,MAXRGB*sizeof(float *));
-  for(i=0; i<MAXRGB; i++){
-    rgbptr[i]=&global_scase.rgb[i][0];
-  }
   NewMemory((void **)&rgb_plot3d_contour,MAXRGB*sizeof(float *));
   for(i=0; i<global_scase.nrgb-2; i++){
     int ii;
