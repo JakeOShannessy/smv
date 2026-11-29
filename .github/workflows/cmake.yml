@@ -27,7 +27,7 @@ jobs:
     steps:
       # Check out the smv repo
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # If we are currently building on Linux (ubuntu) install all the native
       # pre-requisites
       - name: Install linux deps
@@ -114,7 +114,7 @@ jobs:
         shell: bash
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Pin vcpkg version
         shell: bash
         run: |
@@ -144,7 +144,7 @@ jobs:
         run: |
           ctest -j10 -C ${{ matrix.build }} --output-on-failure
       - name: Add msbuild to PATH
-        uses: microsoft/setup-msbuild@v1.1
+        uses: microsoft/setup-msbuild@v3
       - name: Install WiX
         run: dotnet tool install --global wix
       # - name: build installer
@@ -154,7 +154,7 @@ jobs:
       #     wix build SMVLuaInstaller.wxs  -out SMVLuaInstaller_unsigned.msi
       # - name: Archive installer
       #   if: matrix.build == 'Release'
-      #   uses: actions/upload-artifact@v4
+      #   uses: actions/upload-artifact@v7
       #   with:
       #     name: smokeview-windows-${{ matrix.compiler }}-${{ matrix.build }}.msi
       #     path: SMVLuaInstaller_unsigned.msi
