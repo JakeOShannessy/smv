@@ -147,14 +147,14 @@ jobs:
         uses: microsoft/setup-msbuild@v1.1
       - name: Install WiX
         run: dotnet tool install --global wix
-      - name: build installer
-        if: matrix.build == 'Release'
-        run: |
-          cmake --install cbuild --config ${{ matrix.build }} --prefix dist
-          wix build SMVLuaInstaller.wxs  -out SMVLuaInstaller_unsigned.msi
-      - name: Archive installer
-        if: matrix.build == 'Release'
-        uses: actions/upload-artifact@v4
-        with:
-          name: smokeview-windows-${{ matrix.compiler }}-${{ matrix.build }}.msi
-          path: SMVLuaInstaller_unsigned.msi
+      # - name: build installer
+      #   if: matrix.build == 'Release'
+      #   run: |
+      #     cmake --install cbuild --config ${{ matrix.build }} --prefix dist
+      #     wix build SMVLuaInstaller.wxs  -out SMVLuaInstaller_unsigned.msi
+      # - name: Archive installer
+      #   if: matrix.build == 'Release'
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: smokeview-windows-${{ matrix.compiler }}-${{ matrix.build }}.msi
+      #     path: SMVLuaInstaller_unsigned.msi

@@ -508,6 +508,10 @@ int jrpc_server_listen_tcp(struct jrpc_server *server, const char *sock_path) {
 #endif
     fprintf(stdout, "tcp address: %s:%d\n", ip, ntohs(serv_addr.sin_port));
     FILE *f = fopen(sock_path, "w");
+    if(f == NULL) {
+      fprintf(stderr, "could not open address file: %s\n", sock_path);
+      exit(1);
+    }
     fprintf(f, "%s:%d\n", ip, ntohs(serv_addr.sin_port));
     fclose(f);
   }
