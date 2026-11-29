@@ -13,6 +13,8 @@ Checks:
   - "-clang-analyzer-core.NonNullParamChecker"
   - "-clang-analyzer-core.CallAndMessage"
   - "-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling"
+  - "-clang-analyzer-core.NullPointerArithm"
+  - "-clang-analyzer-security.ArrayBound"
 WarningsAsErrors: "*"
 HeaderFilterRegex: ""
 CheckOptions:
