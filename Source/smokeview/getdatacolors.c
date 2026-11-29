@@ -1089,6 +1089,8 @@ void UpdateRGBColors(int colorbar_index){
       }
     }
   }
+  void SetScalebarSelect(scalebar *sbar, float fract);
+  SetScalebarSelect(GetGlobalScalebar(),((float)colorbar_index)/255.0);
   global_colorbar_index=colorbar_index;
   if(colorbar_index>=0){
     float highlight_black[3]={0.0,0.0,0.0},highlight_red[3]={1.0,0.0,0.0},*highlight_color;

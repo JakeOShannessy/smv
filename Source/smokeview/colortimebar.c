@@ -1479,6 +1479,16 @@ void DrawVerticalColorbarRegLabelsTopLabels(top_labels *labels, int leftslice) {
   DrawVerticalTopLabels(labels, foreground_color, leftslice, 0);
 }
 
+void SetScalebarSelect(scalebar *sbar, float fract) {
+  if (fract >=0) {
+    sbar->has_selected = 1;
+    sbar->selected_value = fract;
+  } else {
+    sbar->has_selected = 0;
+    sbar->selected_value = -1.0;
+  }
+}
+
 scalebar *GetGlobalScalebar() {
   // TODO: global_scalebar shouldn't be NULL if smokeview isn't configured for it.
   // Create or update the scalebar
@@ -1628,7 +1638,7 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
   sbar->bndf_legend = sbl;
 }
 
-void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice) {
+void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice, int has_selected, float selected_value) {
   int iposition;
 
   // The foreground_color will be the color of the text
@@ -1640,24 +1650,50 @@ void DrawVerticalColorbarRegLabelsTicks(scalebarticks *sbt,int leftslice) {
 
   foreground_color = &(foregroundcolor[0]);
 
-  iposition = -1;
+  // iposition = -1;
   glPushMatrix();
   glTranslatef(vcolorbar_left_pos - colorbar_label_width,
                -VP_vcolorbar.text_height / 2.0, 0.0);
   glTranslatef(-leftslice * (colorbar_label_width + h_space), 0.0, 0.0);
+  // Draw the ticks
   {
     max_colorbar_label_width =
         MAX(max_colorbar_label_width, GetStringWidth(exp_factor_label));
+    float delta = ABS((sbt->end_value - sbt->start_value)/(float)sbt->n_ticks);
     for(int i = 0; i < sbt->n_ticks; i++) {
       // Get the vertical position based on the value
       float vert_position = MIX2(sbt->ticks[i] - sbt->start_value,
                                  sbt->end_value - sbt->start_value,
                                  vcolorbar_top_pos, vcolorbar_down_pos);
-      if(iposition == i) continue;
+      // TODO: this is currently based on value position but it should be based
+      // on rendering areas
+      float tttval =
+        selected_value * (sbt->end_value - sbt->start_value) + sbt->start_value;
+      // Don't draw the tick closest to the selected value
+      if (has_selected&&ABS(sbt->ticks[i]-tttval)<0.5*delta)continue;
       OutputBarText(0.0, vert_position, foreground_color, sbt->tick_labels[i]);
       max_colorbar_label_width =
           MAX(max_colorbar_label_width, GetStringWidth(sbt->tick_labels[i]));
     }
+  }
+  // Draw the highlighted contour value
+  if(has_selected){
+    // TODO: find a better way to do this, this wouldn't ever be called
+    // multithreaded but this isn't clean
+    static char  slicecolorlabel_ptr[1024];
+    // NEWMEMORY(slicecolorlabel_ptr,1024*sizeof(char));
+    float tttval =
+    selected_value * (sbt->end_value - sbt->start_value) + sbt->start_value;
+    // int shifted_colorbar_index;
+    // shifted_colorbar_index = global_colorbar_index;
+    // if(ABS(colorbar_shift-1.0)>0.0001){
+    //   shifted_colorbar_index = SHIFT_VAL(global_colorbar_index, 0, 255, colorbar_shift);
+    // }
+
+    // TODO: we need to test colorbar shift
+    Float2String(slicecolorlabel_ptr, tttval,ncolorlabel_digits, force_fixedpoint);
+    float  vert_position = MIX2(tttval - sbt->start_value, sbt->end_value - sbt->start_value, vcolorbar_top_pos, vcolorbar_down_pos);
+    OutputBarText(0.0, vert_position, &(redcolor[0]), slicecolorlabel_ptr);
   }
   glPopMatrix();
 }
@@ -1674,7 +1710,7 @@ void DrawVerticalScalebar(scalebar *sbar) {
   int leftslice = 0;
   for(int i = 0; i < sbar->n_legends; i++) {
     scalebar_legend *sbl = &sbar->legends[i];
-    DrawVerticalColorbarRegLabelsTicks(&sbl->ticks, leftslice);
+    DrawVerticalColorbarRegLabelsTicks(&sbl->ticks, leftslice, sbar->has_selected, sbar->selected_value);
     DrawVerticalColorbarRegLabelsTopLabels(&sbl->labels, leftslice);
     leftslice++;
   }

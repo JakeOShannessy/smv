@@ -111,6 +111,14 @@ typedef struct _scalebar {
   /// used for the scale bar (future use).
   colorbardata *colorbar;
   char *units;
+  /// @brief A single contour value has been set and the value in selected_value
+  /// is valid. This is set at this top level as each legend shares a single
+  /// colorbar, therefore we can only set one value.
+  int has_selected;
+  /// @brief The selected single contour value. This value is only guaranteed to
+  /// be valid if has_selected is true. As all legends must share a single
+  /// value, this is just a value in the range [0,1].
+  float selected_value;
 } scalebar;
 
 typedef struct _scalebar_def {
