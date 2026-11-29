@@ -974,7 +974,6 @@ void CreateColorTable(const colorbardata *cbi, const color_options *options,
         rgba[n][3] = transparent_level_local;
       }
     }
-    // UpdateSmokeColormap();
   }
   else {
     for(int n = 0; n < MAXRGB; n++) {

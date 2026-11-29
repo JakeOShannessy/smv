@@ -1024,6 +1024,7 @@ void UpdateRGBColors(int colorbar_index){
   void SetScalebarSelect(scalebar * sbar, float fract);
   SetScalebarSelect(sbar, ((float)colorbar_index) / 255.0);
   CreateColorTable(sbar->colorbar, &options, rgb_full);
+  UpdateSmokeColormap();
   if(rgb2_ini!=NULL){
     rgb2ptr=rgb2_ini;
   }
