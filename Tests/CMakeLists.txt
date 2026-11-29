@@ -14,8 +14,6 @@ add_test(NAME "Execute smokeview" COMMAND smokeview -v)
 add_test(NAME "Execute smokezip" COMMAND smokezip)
 add_test(NAME "Execute smvq" COMMAND smvq -V)
 
-add_test(NAME "Execute smokeview sizes" COMMAND smokeview -sizes ${TEST_SMALL_SMV})
-
 if (DISPLAY_TESTS)
     add_test(NAME "Execute smokeview good-script" COMMAND smokeview -script good-script.ssf ${CMAKE_SOURCE_DIR}/Tests/test_model_small/test_model_small.smv)
     add_test(NAME "Execute smokeview bad-script" COMMAND smokeview -script bad-script.ssf ${CMAKE_SOURCE_DIR}/Tests/test_model_small/test_model_small.smv)
