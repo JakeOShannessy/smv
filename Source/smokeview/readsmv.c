@@ -32,7 +32,6 @@
 #include "IOobjects.h"
 #include "IOscript.h"
 
-#include "translate.h"
 #include "file_util.h"
 #include "datadefs.h"
 #include "readimage.h"
@@ -545,7 +544,6 @@ void UpdateBoundInfo(void){
 
       sbi = slicebounds + nslicebounds;
       sbi->shortlabel=slicei->label.shortlabel;
-      if(strcmp(sbi->shortlabel, "TEMP")==0)slicebounds_temp = sbi;
       sbi->dlg_setvalmin=PERCENTILE_MIN;
       sbi->dlg_setvalmax=PERCENTILE_MAX;
       sbi->dlg_valmin=1.0;
@@ -754,21 +752,6 @@ blocktype: 0 regular block non-textured
 3 smoothed block
 r g b           colors used if colorindex==-3
 */
-
-/* ------------------ UpdateVentOffset ------------------------ */
-
-void UpdateVentOffset(void){
-  int i;
-
-  for(i = 0; i < global_scase.meshescoll.nmeshes; i++){
-    meshdata *meshi;
-
-    meshi = global_scase.meshescoll.meshinfo + i;
-    meshi->vent_offset[XXX] = ventoffset_factor*(meshi->xplt_smv[1] - meshi->xplt_smv[0]);
-    meshi->vent_offset[YYY] = ventoffset_factor*(meshi->yplt_smv[1] - meshi->yplt_smv[0]);
-    meshi->vent_offset[ZZZ] = ventoffset_factor*(meshi->zplt_smv[1] - meshi->zplt_smv[0]);
-  }
-}
 
 /* ------------------ UpdateBlockType ------------------------ */
 
@@ -1352,9 +1335,6 @@ void UpdateMeshCoords(void){
   float dy_scene   = global_scase.ybar - global_scase.ybar0;
   float dz_scene   = global_scase.zbar - global_scase.zbar0;
   xyzmaxdiff = MAX(MAX(dx_scene,dy_scene),dz_scene);
-  // set fire_half depth to max of 1/40 domain size (rounded to 0.1 m) and 0.3
-  fire_halfdepth = (float)((int)(100.0*xyzmaxdiff/40.0+0.5))/100.0;
-  fire_halfdepth = MAX(fire_halfdepth, 0.05);
   vector_scalelength = MIN(dx_scene, dz_scene);
   if(global_scase.meshescoll.meshinfo[0].jbar > 1){
     vector_scalelength = MIN(vector_scalelength, dy_scene);
@@ -1399,16 +1379,9 @@ void UpdateMeshCoords(void){
   global_scase.ybar = FDS2SMV_Y(global_scase.ybar);
   global_scase.zbar = FDS2SMV_Z(global_scase.zbar);
 
-  float outline_offset;
-  outline_offset = (global_scase.meshescoll.meshinfo->zplt_fds[1] - global_scase.meshescoll.meshinfo->zplt_fds[0]) / 10.0;
-  if(global_scase.is_terrain_case==1){
-    geom_dz_offset = outline_offset;
-    geom_norm_offset = 0.0;
-  }
-  else{
-    geom_dz_offset = 0.0;
-    geom_norm_offset = outline_offset;
-  }
+  // Match the bundled GEOMSHOW defaults independently of mesh spacing.
+  geom_dz_offset = 0.0;
+  geom_norm_offset = 0.01;
   GetBoxCorners(global_scase.xbar, global_scase.ybar, global_scase.zbar);
 
   for(i=0; i<global_scase.meshescoll.nmeshes; i++){
@@ -1666,7 +1639,6 @@ void UpdateMeshCoords(void){
       vi->zvent2plot=FDS2SMV_Z(offset[ZZZ]+vi->zvent2);
     }
   }
-  UpdateVentOffset();
   if(global_scase.smoke3dcoll.nsmoke3dinfo>0)NewMemory((void **)&global_scase.smoke3dcoll.smoke3dinfo_sorted,global_scase.smoke3dcoll.nsmoke3dinfo*sizeof(smoke3ddata *));
   NewMemory((void **)&meshvisptr,global_scase.meshescoll.nmeshes*sizeof(int));
   for(i=0; i<global_scase.meshescoll.nmeshes; i++){
@@ -1709,18 +1681,7 @@ void InitCellMeshInfo(void){
   float *xyzminmax, *dxyz;
   float *x, *y, *z;
   meshdata **cellmeshes, *mesh0;
-  if(cellmeshinfo!=NULL){
-    nxyz = cellmeshinfo->nxyz;
-    ntotal = nxyz[0]*nxyz[1]*nxyz[2];
-    for(i=0; i<ntotal; i++){
-      if(cellmeshinfo->cellmeshes[i] == NULL){
-        is_convex = 0;
-        return;
-      }
-    }
-    is_convex = 1;
-    return;
-  }
+  if(cellmeshinfo!=NULL)return;
 
   NewMemory((void **)&cellmeshinfo, sizeof(cellmeshdata));
   xyzminmax = cellmeshinfo->xyzminmax;
@@ -1804,14 +1765,6 @@ void InitCellMeshInfo(void){
       }
     }
   }
-  for(i=0; i<ntotal; i++){
-    if(cellmeshinfo->cellmeshes[i] == NULL){
-      is_convex = 0;
-      return;
-    }
-  }
-  is_convex = 1;
-  return;
 }
 
 /* ------------------ SetupMeshWalls ------------------------ */
@@ -1956,155 +1909,6 @@ void *SetupAllIsosurfaces(void *arg){
     SetupIsosurface(isoi);
   }
   THREAD_EXIT(isosurface_threads);
-}
-/* ------------------ GetViewPointPtr ------------------------ */
-
-char *GetViewPointPtr(char **viewpoint_list, int nviewpoint_list, char *viewpoint){
-  int i;
-
-  for(i = 0; i<nviewpoint_list; i++){
-    if(strcmp(viewpoint_list[i], viewpoint)==0)return viewpoint_list[i];
-  }
-  return NULL;
-}
-
-/* ------------------ GetViewPoints ------------------------ */
-
-int GetViewpoints(char *inifile, char ***viewpointlist_ptr){
-  FILE *stream;
-  char **viewpointlist;
-
-  if(inifile==NULL||strlen(inifile)==0)return 0;
-  stream = FOPEN(inifile, "r");
-  if(stream==NULL)return 0;
-
-  int nviewpoints = 0;
-  while(!feof(stream)){
-    char buffer[255];
-
-    CheckMemory;
-    if(fgets(buffer, 255, stream)==NULL)break;
-    if(Match(buffer, "VIEWPOINT5")==1||Match(buffer, "VIEWPOINT6")==1){
-      nviewpoints++;
-    }
-  }
-  if(nviewpoints==0){
-    fclose(stream);
-    return 0;
-  }
-
-  NewMemory((void **)&viewpointlist, nviewpoints*sizeof(char *));
-  *viewpointlist_ptr = viewpointlist;
-
-  rewind(stream);
-
-  nviewpoints = 0;
-  while(!feof(stream)){
-    char buffer[255], *buffptr;
-
-    CheckMemory;
-    if(fgets(buffer, 255, stream)==NULL)break;
-    if(Match(buffer, "VIEWPOINT5")==1||Match(buffer, "VIEWPOINT6")==1){
-      int nskip, i;
-
-      nskip = 11;
-      if(Match(buffer, "VIEWPOINT6")==1)nskip = 12;
-      for(i = 0; i<nskip; i++){
-        if(fgets(buffer, 255, stream)==NULL)break;
-      }
-      if(fgets(buffer, 255, stream)==NULL)break;
-      buffptr = GetCharPtr(buffer);
-      if(buffptr!=NULL){
-        viewpointlist[nviewpoints++] = buffptr;
-      }
-    }
-  }
-  fclose(stream);
-  return nviewpoints;
-}
-
-/* ------------------ GetAllViewPoints ------------------------ */
-
-int GetAllViewPoints(char *casenameini, char ***all_viewpoints_ptr){
-  int n1 = 0, nall_viewpoints = 0;
-  char **vp1 = NULL, **all_viewpoints = NULL;
-  int i;
-#define NDEFAULT_VIEWS 1
-  char *default_views[NDEFAULT_VIEWS] = {"external"};
-
-  n1 = GetViewpoints(casenameini, &vp1);
-  nall_viewpoints = 7+n1;
-  NewMemory((void **)&all_viewpoints, nall_viewpoints*sizeof(char *));
-
-  nall_viewpoints = 0;
-  for(i = 0; i<NDEFAULT_VIEWS; i++){
-    char *viewptr;
-
-    if(GetViewPointPtr(all_viewpoints, nall_viewpoints, default_views[i])==NULL){
-      viewptr = GetCharPtr(default_views[i]);
-      if(viewptr!=NULL){
-        all_viewpoints[nall_viewpoints++] = viewptr;
-      }
-    }
-  }
-  for(i = 0; i<n1; i++){
-    if(GetViewPointPtr(all_viewpoints, nall_viewpoints, vp1[i])==NULL){
-      all_viewpoints[nall_viewpoints] = vp1[i];
-      nall_viewpoints++;
-    }
-  }
-  *all_viewpoints_ptr = all_viewpoints;
-  return nall_viewpoints;
-}
-/* ------------------ GenerateViewpointMenu ------------------------ */
-
-void GenerateViewpointMenu(void){
-  char viewpiontemenu_filename[256];
-  FILE *stream = NULL;
-  int i;
-  char cform1[20], cform2[20];
-  char **all_viewpoints;
-  int nviewpoints;
-  char casenameini[256];
-
-  strcpy(viewpiontemenu_filename, "");
-  char *smokeview_scratchdir = GetUserConfigDir();
-  if(smokeview_scratchdir!=NULL){
-    strcat(viewpiontemenu_filename, smokeview_scratchdir);
-    strcat(viewpiontemenu_filename, dirseparator);
-  }
-  FREEMEMORY(smokeview_scratchdir);
-  strcat(viewpiontemenu_filename, global_scase.fdsprefix);
-  strcat(viewpiontemenu_filename, ".viewpoints");
-  strcpy(casenameini, global_scase.fdsprefix);
-  strcat(casenameini, ".ini");
-
-  nviewpoints = GetAllViewPoints(casenameini, &all_viewpoints);
-  if(nviewpoints==0)return;
-
-  // if we can't write out to the viewpoint menu file then abort
-  stream = FOPEN(viewpiontemenu_filename, "w");
-  if(stream==NULL)return;
-
-  int max1 = 5;
-  int max2 = 20;
-  sprintf(cform1, "%s%i.%is", "%", max1, max1);/* %20.20s*/
-  sprintf(cform2, "%s-%i.%is", "%", max2, max2);
-
-  char format[80];
-  sprintf(format, "%s, %s\n", cform1, cform2);
-
-  int count = 1;
-  fprintf(stream, "\n");
-  fprintf(stream, format, "index", "viewpoint");
-  fprintf(stream, format, "d", "delete");
-  for(i = 0; i<nviewpoints; i++){
-    char index[20];
-
-    sprintf(index, "%i", count++);
-    fprintf(stream, format, index, all_viewpoints[i]);
-  }
-  fclose(stream);
 }
 
 /* ------------------ UpdateEvents ------------------------ */
@@ -2303,68 +2107,6 @@ void *ReadKeyboard(void *arg){
 }
 #endif
 
-/* ------------------ CheckFiles ------------------------ */
-
-void *CheckFiles(void *arg){
-  int i;
-
-  ThreadLock(checkfiles_threads);
-  global_scase.have_compressed_files = 0;
-  ThreadUnlock(checkfiles_threads);
-  for(i = 0; i < global_scase.npatchinfo; i++){
-    patchdata *patchi;
-    int have_file;
-
-    patchi = global_scase.patchinfo + i;
-    have_file = FileExistsCaseDir(&global_scase, patchi->comp_file);
-    ThreadLock(checkfiles_threads);
-    if(have_file == YES){
-      patchi->compression_type_temp = COMPRESSED_ZLIB;
-      global_scase.have_compressed_files = 1;
-    }
-    ThreadUnlock(checkfiles_threads);
-  }
-  for(i = 0; i < global_scase.smoke3dcoll.nsmoke3dinfo; i++){
-    smoke3ddata *smoke3di;
-    int have_file;
-
-    smoke3di = global_scase.smoke3dcoll.smoke3dinfo + i;
-    have_file = FileExistsCaseDir(&global_scase, smoke3di->comp_file);
-    ThreadLock(checkfiles_threads);
-    if(have_file == YES){
-      smoke3di->compression_type_temp = COMPRESSED_ZLIB;
-      global_scase.have_compressed_files = 1;
-    }
-    ThreadUnlock(checkfiles_threads);
-  }
-  if(global_scase.have_compressed_files == 0){
-    THREAD_EXIT(checkfiles_threads);
-  }
-  ThreadLock(checkfiles_threads);
-  for(i = 0; i < global_scase.npatchinfo; i++){
-    patchdata *patchi;
-
-    patchi = global_scase.patchinfo + i;
-    if(patchi->compression_type_temp == COMPRESSED_ZLIB){
-      patchi->compression_type = COMPRESSED_ZLIB;
-      patchi->file = patchi->comp_file;
-    }
-  }
-  for(i = 0; i < global_scase.smoke3dcoll.nsmoke3dinfo; i++){
-    smoke3ddata *smoke3di;
-
-    smoke3di = global_scase.smoke3dcoll.smoke3dinfo + i;
-    if(smoke3di->compression_type_temp == COMPRESSED_ZLIB){
-      smoke3di->file = smoke3di->comp_file;
-      smoke3di->is_zlib = 1;
-      smoke3di->compression_type = COMPRESSED_ZLIB;
-    }
-  }
-  updatemenu = 1;
-  ThreadUnlock(checkfiles_threads);
-  THREAD_EXIT(checkfiles_threads);
-}
-
 /* ------------------ InitMeshBlockages ------------------------ */
 
 void InitMeshBlockages(void){
@@ -2375,13 +2117,13 @@ void InitMeshBlockages(void){
     int j;
     int counts[6];
     int *is_extface;
-    float *xplt, *yplt, *zplt;
+    float *xplt_fds, *yplt_fds, *zplt_fds;
 
     meshi = global_scase.meshescoll.meshinfo + i;
     if(meshi->nbptrs == 0)continue;
-    xplt = meshi->xplt_fds;
-    yplt = meshi->yplt_fds;
-    zplt = meshi->zplt_fds;
+    xplt_fds = meshi->xplt_fds;
+    yplt_fds = meshi->yplt_fds;
+    zplt_fds = meshi->zplt_fds;
     is_extface = meshi->is_extface;
     for(j=0; j< 6; j++){
       counts[j]            = 0;
@@ -2426,12 +2168,12 @@ void InitMeshBlockages(void){
       bc = meshi->blockageinfoptrs[j];
       xyz = bc->xyz;
       ijk = bc->ijk;
-      xyz[0] = xplt[ijk[0]];
-      xyz[1] = xplt[ijk[1]];
-      xyz[2] = yplt[ijk[2]];
-      xyz[3] = yplt[ijk[3]];
-      xyz[4] = zplt[ijk[4]];
-      xyz[5] = zplt[ijk[5]];
+      xyz[0] = xplt_fds[ijk[0]];
+      xyz[1] = xplt_fds[ijk[1]];
+      xyz[2] = yplt_fds[ijk[2]];
+      xyz[3] = yplt_fds[ijk[3]];
+      xyz[4] = zplt_fds[ijk[4]];
+      xyz[5] = zplt_fds[ijk[5]];
     }
   }
 }
@@ -2560,12 +2302,80 @@ void GetSkyImageTexture(void){
   NewMemory((void **)&global_scase.sky_texture->file, (strlen(buffer) + 1) * sizeof(char));
   strcpy(global_scase.sky_texture->file, buffer);
 }
+
+/* ------------------ ComparePatchMenuInfo ------------------------ */
+
+int ComparePatchMenuInfo(const void *arg1, const void *arg2){
+  patchmenudata *x, *y;
+
+  x = (patchmenudata *)arg1;
+  y = (patchmenudata *)arg2;
+  if(x->skip==y->skip)return strcmp(x->quantity, y->quantity);
+  if(x->skip == 1)return 1;
+  if(y->skip == 1)return -1;
+  return 0;
+}
+
+/* ------------------ HaveStructures ------------------------ */
+
+int HaveStructures(char *label){
+  for(int i = 0; i < global_scase.npatchinfo; i++){
+    char label2[255], *ext;
+
+    patchmenudata *pmi = patchmenuinfo + i;
+    if(pmi->isgeom == 1)continue;
+    strcpy(label2, pmi->quantity);
+    ext = strchr(label2, '(');
+    if(ext != NULL)ext[0] = 0;
+    if(strcmp(label, label2) == 0)return 1;
+  }
+  return 0;
+}
+
+/* ------------------ InitPatchMenuInfo ------------------------ */
+
+void InitPatchMenuInfo(void){
+  if(global_scase.npatchinfo==0)return;
+  NewMemory((void **)&patchmenuinfo, global_scase.npatchinfo * sizeof(patchmenudata));
+  for(int i = 0;i < global_scase.npatchinfo;i++){
+    patchmenudata *pmi;
+    patchdata *pi;
+
+    pmi = patchmenuinfo + i;
+    pi = global_scase.patchinfo + i;
+    strcpy(pmi->quantity, pi->label.longlabel);
+    pmi->index = i;
+    pmi->loaded = 0;
+    pmi->skip = 0;
+    pmi->isgeom = 0;
+    if(pi->patch_filetype == PATCH_GEOMETRY_BOUNDARY)pmi->isgeom = 1;
+  }
+  // reject geometry quanties if there is a structure bf with the same quantity
+  for(int i = 0; i < global_scase.npatchinfo; i++){
+    patchmenudata *pmi = patchmenuinfo + i;
+    if(pmi->isgeom == 1 && HaveStructures(pmi->quantity) == 1)pmi->skip = 1;
+  }
+  qsort(patchmenuinfo, global_scase.npatchinfo, sizeof(patchmenudata), ComparePatchMenuInfo);
+  npatchmenuinfo = 1;
+  for(int i = 1;i < global_scase.npatchinfo;i++){
+    patchmenudata *pmi;
+
+    pmi = patchmenuinfo + i;
+    if(pmi->skip == 1)break; // rejected quantieis are at end of list so can stop
+    if(strcmp(pmi->quantity, patchmenuinfo[npatchmenuinfo - 1].quantity) != 0){
+      memcpy(patchmenuinfo + npatchmenuinfo, pmi, sizeof(patchmenudata));
+      npatchmenuinfo++;
+    }
+  }
+  ResizeMemory((void **)&patchmenuinfo, npatchmenuinfo*sizeof(patchmenudata));
+}
+
 /* ------------------ ReadSMV_Configure ------------------------ */
 
 /// @brief Finish setting global variables after an SMV file has been parsed.
 /// This should be called after @ref ReadSMV_Parse.
 /// @return zero on success, nonzero on failure.
-int ReadSMV_Configure(){
+int ReadSMV_Configure(void){
   int i;
   float wrapup_time;
   float timer_readsmv;
@@ -2578,16 +2388,14 @@ int ReadSMV_Configure(){
 
   INIT_PRINT_TIMER(total_wrapup_time);
   update_colorbar_orig = 1;
-  if(update_filesizes==1){
-    GetFileSizes();
-    SMV_EXIT(0);
-  }
 
   START_TIMER(wrapup_time);
   STOP_TIMER(global_scase.processing_time);
   START_TIMER(timer_readsmv);
 
   PRINTF("  wrapping up\n");
+
+  InitPatchMenuInfo();
 
  // set results directory
   if(global_scase.npartinfo > 0 && global_scase.results_dir == NULL){
@@ -2637,13 +2445,6 @@ int ReadSMV_Configure(){
   FREEMEMORY(camera_last);
   NewMemory((void **)&camera_last,sizeof(cameradata));
 
-  INIT_PRINT_TIMER(fdsrunning_timer);
-  char *stepcsv_filename = CasePathStepCsv(&global_scase);
-  last_size_for_slice = GetFileSizeSMV(stepcsv_filename); // used by IsFDSRunning
-  FREEMEMORY(stepcsv_filename);
-  last_size_for_boundary = last_size_for_slice;
-  PRINT_TIMER(fdsrunning_timer, "filesize_timer");   // if file size changes then assume fds is running
-
   have_obsts = 0;
   for(i=0; i<global_scase.meshescoll.nmeshes; i++){
     meshdata *meshi;
@@ -2655,9 +2456,6 @@ int ReadSMV_Configure(){
     }
   }
 
-  ThreadInit(&checkfiles_threads, n_checkfiles_threads, use_checkfiles_threads, serial_override, CheckFiles);
-  ThreadRun(checkfiles_threads);
-  PRINT_TIMER(timer_readsmv, "CheckFiles");
   CheckMemory;
   UpdateIsoColors();
   PRINT_TIMER(timer_readsmv, "UpdateIsoColors");
@@ -2804,15 +2602,9 @@ int ReadSMV_Configure(){
 
   GetSliceParmInfo(&sliceparminfo);
   PRINT_TIMER(timer_readsmv, "GetSliceParmInfo");
-  if(update_slice==1)return 3;
 
-  GenerateSliceMenu(generate_info_from_commandline);
+  GenerateSliceMenu();
   PRINT_TIMER(timer_readsmv, "GenerateSliceMenu");
-
-  if(generate_info_from_commandline==1){
-    GenerateViewpointMenu();
-    SMV_EXIT(0);
-  }
 
   GetBoundaryParams();
   PRINT_TIMER(timer_readsmv, "GetBoundaryParams");
@@ -3323,7 +3115,7 @@ void SetSliceMax(int set_valmax, float valmax, char *buffer2){
 
 /* ------------------ ReadIni2 ------------------------ */
 
-int ReadIni2(const char *inifile, int localfile){
+static int ReadIni2(const char *inifile){
   int i;
   FILE *stream;
   int have_tours=0, have_tour7=0;
@@ -3345,13 +3137,8 @@ int ReadIni2(const char *inifile, int localfile){
   FREEMEMORY(unitclasses_ini);
   nunitclasses_ini = 0;
 
-  if(localfile == 1){
-    UpdateINIList();
-  }
-
-  if(localfile == 1){
-    update_selectedtour_index = 0;
-  }
+  UpdateINIList();
+  update_selectedtour_index = 0;
 
   /* find number of each kind of file */
 
@@ -3455,7 +3242,14 @@ int ReadIni2(const char *inifile, int localfile){
       fgets(buffer, 255, stream);
       sscanf(buffer, " %i %i %i %i %i %i %i %i %i", vbt,vbt+1,vbt+2,vbt+3,vbt+4,vbt+5,vbt+6, &show_mirror_boundary, &show_mirror_boundary);
       show_all_interior_patch_data = vbt[INTERIORwall];
-      hide_all_interior_patch_data = 1 - show_all_interior_patch_data;
+      if(AreBoundaryFilesLoaded()==1){
+        if(show_all_interior_patch_data == 1){
+          ShowBoundaryMenu(SHOW_INTERIOR_WALL_MENU);
+        }
+        else{
+          ShowBoundaryMenu(HIDE_INTERIOR_WALL_MENU);
+        }
+      }
       continue;
     }
     if(MatchINI(buffer, "GEOMBOUNDARYPROPS")==1){
@@ -3848,7 +3642,7 @@ int ReadIni2(const char *inifile, int localfile){
       sscanf(buffer," %i %i %i %f %i %i",    &nr_windrose, &ntheta_windrose, &scale_windrose, &rad_windrose, &scale_increment_windrose, &scale_max_windrose);
       nr_windrose              = ABS(nr_windrose);
       ntheta_windrose          = ABS(ntheta_windrose);
-      if(localfile==1)radius_windrose          = ABS(rad_windrose);
+      radius_windrose          = ABS(rad_windrose);
       scale_windrose           = CLAMP(scale_windrose,0,1);
       scale_increment_windrose = CLAMP(scale_increment_windrose, 1, 50);
       scale_max_windrose       = CLAMP(scale_max_windrose, 0, 100);
@@ -3934,7 +3728,7 @@ int ReadIni2(const char *inifile, int localfile){
       fgets(buffer, 255, stream);
       sscanf(buffer, "%f %f %f", dc, dc + 1, dc + 2);
       dc[3] = 1.0;
-      direction_color_ptr = GetColorPtr(&global_scase, direction_color);
+      GetColorPtr(&global_scase, direction_color);
       GetSliceParmInfo(&sliceparminfo);
       UpdateSliceMenuShow(&sliceparminfo);
       continue;
@@ -3994,7 +3788,7 @@ int ReadIni2(const char *inifile, int localfile){
       continue;
     }
 
-    if(MatchINI(buffer, "SHOWTERRAIN") == 1){
+    if(MatchINI(buffer, "SHOW2TERRAIN") == 1){
       fgets(buffer, 255, stream);
       sscanf(buffer, "%i %i", &global_scase.visTerrainType, &terrain_slice_overlap);
       continue;
@@ -4114,7 +3908,6 @@ int ReadIni2(const char *inifile, int localfile){
         treecolor[i] = CLAMP(treecolor[i], 0.0, 1.0);
         treecolor_uc[i] = 255 * treecolor[i];
         treecharcolor[i] = CLAMP(treecharcolor[i], 0.0, 1.0);
-        treecharcolor_uc[i] = 255 * treecharcolor[i];
         trunccolor[i] = CLAMP(trunccolor[i], 0.0, 1.0);
         trunccolor_uc[i] = 255 * trunccolor[i];
       }
@@ -4122,7 +3915,6 @@ int ReadIni2(const char *inifile, int localfile){
       treecharcolor[3] = 1.0;
       trunccolor[3] = 1.0;
       treecolor_uc[3] = 255;
-      treecharcolor_uc[3] = 255;
       trunccolor_uc[3] = 255;
       continue;
     }
@@ -4282,11 +4074,9 @@ int ReadIni2(const char *inifile, int localfile){
       continue;
     }
     if(MatchINI(buffer, "SHOWSLICEINOBST") == 1){
-      if((localfile==0&&global_scase.solid_ht3d==0)||localfile==1){
-        fgets(buffer, 255, stream);
-        sscanf(buffer, "%i", &global_scase.show_slice_in_obst);
-        global_scase.show_slice_in_obst=CLAMP(global_scase.show_slice_in_obst,0,2);
-      }
+      fgets(buffer, 255, stream);
+      sscanf(buffer, "%i", &global_scase.show_slice_in_obst);
+      global_scase.show_slice_in_obst=CLAMP(global_scase.show_slice_in_obst,0,2);
       continue;
     }
     if(MatchINI(buffer, "SKIPEMBEDSLICE") == 1){
@@ -4919,6 +4709,7 @@ int ReadIni2(const char *inifile, int localfile){
       fgets(buffer, 255, stream);
       sscanf(buffer, "%f %f", &nearclip, &farclip);
       farclip_save = farclip;
+      UpdateVentOffset(nearclip, farclip, 1);
       continue;
     }
     if(MatchINI(buffer, "SHOWTRACERSALWAYS") == 1){
@@ -5132,16 +4923,16 @@ int ReadIni2(const char *inifile, int localfile){
       sscanf(buffer, "%i ", &titlesafe_offset);
       continue;
     }
-    if(MatchINI(buffer, "VENTOFFSET") == 1){
+    if(MatchINI(buffer, "VENT2OFFSET") == 1){
       fgets(buffer, 255, stream);
-      sscanf(buffer, "%f ", &ventoffset_factor);
+      sscanf(buffer, "%f ", &ventoffset_smv_ini);
       continue;
     }
     if(MatchINI(buffer, "SHOWBLOCKS") == 1){
       fgets(buffer, 255, stream);
-      sscanf(buffer, "%i %i %i", &visBlocks_ini, &solid_state_ini, &outline_state_ini);
+      sscanf(buffer, "%i %i %i", &visBlocks, &solid_state, &outline_state);
       update_showblock_ini = 1;
-      continue;
+      ShowInternalBlockages();
     }
     if(MatchINI(buffer, "SHOWSENSORS") == 1){
       fgets(buffer, 255, stream);
@@ -5264,8 +5055,6 @@ int ReadIni2(const char *inifile, int localfile){
       if(zoomindex<0)zoomindex = ZOOMINDEX_ONE;
       if(zoomindex>MAX_ZOOMS+1)zoomindex = ZOOMINDEX_ONE;
       zooms[zoomindex] = zoom;
-      zoomini = zoom;
-      updatezoomini = 1;
       ZoomMenu(zoomindex);
       continue;
     }
@@ -6337,8 +6126,6 @@ int ReadIni2(const char *inifile, int localfile){
         continue;
       }
 
-      if(localfile!=1)continue;
-
 // ---------------------------------------------------------------------------------------------------------
 //   keywords below are 'local', only in the casename.ini file
 // ---------------------------------------------------------------------------------------------------------
@@ -6976,46 +6763,25 @@ int ReadIni2(const char *inifile, int localfile){
   return 0;
 }
 
-/* ------------------ ReadBinIni ------------------------ */
-
-int ReadBinIni(void){
-  char *smokeviewini = GetSystemIniPath();
-  //*** read in config files if they exist
-  // smokeview.ini ini in install directory
-  int returnval = 0;
-  if(smokeviewini!=NULL){
-    returnval = ReadIni2(smokeviewini, 0);
-  }
-  FREEMEMORY(smokeviewini);
-  return returnval;
-}
-
 /* ------------------ ReadIni ------------------------ */
 
-int ReadIni(char *inifile){
-  // There are 3 places to retrieve configuration files:
-  //
-  //   1. A file named smokeview.ini in the installation directory
-  //   2. A file named casename.ini in the current directory where casename
-  //      is the name of the case specified by the CHID parameter in the input file
-  //   3. A file named casename.ini in $HOME/.smokeview if the current directory
-  //      is not writable
+static int ReadExplicitIni(const char *inifile){
+  if(inifile == NULL)return 0;
 
+  int return_code = ReadIni2(inifile);
+  if(return_code == 0 && readini_output == 1 && verbose_output == 1){
+    PRINTF("- complete\n");
+  }
+  if(return_code == 1 || return_code == 2){
+    fprintf(stderr,"*** Error: Unable to read %s\n",inifile);
+  }
+  return return_code;
+}
+
+static int ReadIniFiles(const char *startup_ini, const char *override_ini){
   global_scase.ntickinfo=global_scase.ntickinfo_smv;
 
-  // Read "smokeview.ini" from bin dir
-  char *global_ini = GetSystemIniPath();
-  if(global_ini!=NULL){
-    int returnval;
-
-    returnval = ReadIni2(global_ini, 0);
-    if(returnval==2)return 2;
-    if(returnval == 0 && readini_output==1){
-      if(verbose_output==1)PRINTF("- complete\n");
-    }
-    UpdateTerrainOptions();
-  }
-  FREEMEMORY(global_ini);
+  if(ReadExplicitIni(startup_ini) == 2)return 2;
 
   // Read "${fdsprefix}.ini" from the current directory
   char *caseini_filename = CasePathCaseIni(&global_scase);
@@ -7023,14 +6789,14 @@ int ReadIni(char *inifile){
     int returnval;
     char localdir[10];
 
-    returnval = ReadIni2(caseini_filename, 1);
+    returnval = ReadIni2(caseini_filename);
 
     // if directory is not writable then look for another ini file in the scratch directory
     strcpy(localdir, ".");
     if(Writable(localdir)==0){
       // Read "${fdsprefix}.ini" from the scratch directory
       char *scratch_ini_filename = GetUserConfigSubPath(caseini_filename);
-      returnval = ReadIni2(scratch_ini_filename, 1);
+      returnval = ReadIni2(scratch_ini_filename);
       FREEMEMORY(scratch_ini_filename);
     }
     if(returnval == 2){
@@ -7043,25 +6809,8 @@ int ReadIni(char *inifile){
   }
   FREEMEMORY(caseini_filename);
 
-  // Read file specified in the SSF script
-  if(inifile!=NULL){
-    int return_code;
-
-    return_code = ReadIni2(inifile,1);
-    if(return_code == 0 && readini_output==1){
-      if(verbose_output==1)PRINTF("- complete\n");
-    }
-
-    if(return_code==1||return_code==2){
-      if(inifile==NULL){
-        fprintf(stderr,"*** Error: Unable to read .ini file\n");
-      }
-      else{
-        fprintf(stderr,"*** Error: Unable to read %s\n",inifile);
-      }
-    }
-    if(return_code==2)return 2;
-
+  if(ReadExplicitIni(override_ini) == 2)return 2;
+  if(startup_ini != NULL || override_ini != NULL){
     UpdateRGBColors(colorbar_select_index);
   }
 
@@ -7078,6 +6827,14 @@ int ReadIni(char *inifile){
   updatezoommenu=1;
   GetSliceParams2();
   return 0;
+}
+
+int ReadIni(char *inifile){
+  return ReadIniFiles(NULL, inifile);
+}
+
+int ReadStartupIni(const char *inifile){
+  return ReadIniFiles(inifile, NULL);
 }
 
 /* ------------------ OutputViewpoints ------------------------ */
@@ -7895,8 +7652,8 @@ void WriteIni(int flag,char *filename){
   fprintf(fileout," %f\n",vectorpointsize);
   fprintf(fileout, "VENTLINEWIDTH\n");
   fprintf(fileout, " %f\n", global_scase.ventlinewidth);
-  fprintf(fileout, "VENTOFFSET\n");
-  fprintf(fileout, " %f\n", ventoffset_factor);
+  fprintf(fileout, "VENT2OFFSET\n");
+  fprintf(fileout, " %f\n", ventoffset_smv);
   fprintf(fileout, "WINDOWOFFSET\n");
   fprintf(fileout, " %i\n", titlesafe_offsetBASE);
   if(use_graphics == 1 &&
@@ -8019,9 +7776,18 @@ void WriteIni(int flag,char *filename){
   fprintf(fileout, "GEOMDOMAIN\n");
   fprintf(fileout, " %i %i\n", showgeom_inside_domain, showgeom_outside_domain);
   fprintf(fileout, "GEOMSHOW\n");
-  fprintf(fileout, " %i %i %i %i %i %i %f %f %i %i %f %f %f\n",
-     0, 1, show_faces_shaded, show_faces_outline, smooth_geom_normal,
-     geom_force_transparent, geom_transparency, geom_linewidth, use_geom_factors, show_cface_normals, geom_pointsize, geom_dz_offset, geom_norm_offset);
+  if(boundary_loaded == 1){
+    fprintf(fileout, " %i %i %i %i %i %i %f %f %i %i %f %f %f\n",
+       0, 1, show_faces_shaded_save, show_faces_outline_save, smooth_geom_normal,
+       geom_force_transparent, geom_transparency, geom_linewidth, use_geom_factors,
+       show_cface_normals, geom_pointsize, geom_dz_offset, geom_norm_offset);
+  }
+  else{
+    fprintf(fileout, " %i %i %i %i %i %i %f %f %i %i %f %f %f\n",
+       0, 1, show_faces_shaded, show_faces_outline, smooth_geom_normal,
+       geom_force_transparent, geom_transparency, geom_linewidth, use_geom_factors,
+       show_cface_normals, geom_pointsize, geom_dz_offset, geom_norm_offset);
+  }
   fprintf(fileout, " %i %i %i %i\n", 0, 0, 0, 0);
 
   int hide_scene_old;
@@ -8081,7 +7847,12 @@ void WriteIni(int flag,char *filename){
   fprintf(fileout, "SHOWBLOCKLABEL\n");
   fprintf(fileout, " %i\n", visMeshlabel);
   fprintf(fileout, "SHOWBLOCKS\n");
-  fprintf(fileout, " %i %i %i\n", visBlocks, solid_state, outline_state);
+  if(boundary_loaded == 1){
+    fprintf(fileout, " %i %i %i\n", visBlocks_save, solid_state_save, outline_state_save);
+  }
+  else{
+    fprintf(fileout, " %i %i %i\n", visBlocks, solid_state, outline_state);
+  }
   fprintf(fileout, "SHOWBOUNDS\n");
   fprintf(fileout, " %i %i\n", bounds_each_mesh, show_bound_diffs);
   fprintf(fileout, "SHOWCADOPAQUE\n");
@@ -8140,7 +7911,7 @@ void WriteIni(int flag,char *filename){
   fprintf(fileout, " %i\n", visSprinkPart);
   fprintf(fileout, "SHOWSTREAK\n");
   fprintf(fileout, " %i %i %i %i\n", streak5show, streak5step, showstreakhead, streak_index);
-  fprintf(fileout, "SHOWTERRAIN\n");
+  fprintf(fileout, "SHOW2TERRAIN\n");
   fprintf(fileout, " %i %i\n", global_scase.visTerrainType, terrain_slice_overlap);
   fprintf(fileout, "SHOWTHRESHOLD\n");
   fprintf(fileout, " %i %i %f\n", vis_threshold, vis_onlythreshold, temp_threshold);

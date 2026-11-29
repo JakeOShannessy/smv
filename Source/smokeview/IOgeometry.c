@@ -405,14 +405,12 @@ void GetFaceInfo(void){
       for(j=0; j<geomlisti->nverts; j++){
         if(verts[j]->nused>0)nused++;
       }
-      if(print_geominfo==1){
-        PRINTF("Face/Vertex Summary\n");
-        PRINTF("      Faces: %i\n", geomlisti->ntriangles);
-        PRINTF(" slim faces: %i\n", nskinny);
-        PRINTF("   Vertices: %i\n", geomlisti->nverts);
-        PRINTF("     unused: %i\n", geomlisti->nverts-nused);
-        PRINTF(" duplicates: %i\n\n", ndups);
-      }
+      PRINTF("Face/Vertex Summary\n");
+      PRINTF("      Faces: %i\n", geomlisti->ntriangles);
+      PRINTF(" slim faces: %i\n", nskinny);
+      PRINTF("   Vertices: %i\n", geomlisti->nverts);
+      PRINTF("     unused: %i\n", geomlisti->nverts-nused);
+      PRINTF(" duplicates: %i\n\n", ndups);
       FREEMEMORY(verts);
     }
   }
@@ -2043,133 +2041,64 @@ int GetGeomDataSizeFixed(patchdata *patchi, int *nvars, int time_frame, int *geo
 
 /* ------------------ GetGeomDataSize ------------------------ */
 
-int GetGeomDataSize(char *filename, int *nvars, int time_frame, int *cvals_offsets, int *cvals_sizes, int *geom_offsets, int *geom_offset_flag, int *max_buffer_size, int *error){
-
+int GetGeomDataSize(char *filename, int *nvars, int time_frame, int *geom_offset_flag, int *max_buffer_size, int *error){
   float time;
   int one, version;
   int nvert_s, nvert_d, nface_s, nface_d;
-  FILE_m *stream=NULL;
+  FILE_m *stream = NULL;
   int nvars_local, ntimes_local;
-  int iframe;
-  int geom_offset_index=0, geom_offset = 0, frame_start;
-  int is_compressed=0;
+  int iframe, geom_offset_index = 0, frame_start;
   int count_read;
 
-  *error=1;
+  *error = 1;
   *nvars = 0;
-  if(filename==NULL)return 0;
-  if(cvals_sizes != NULL)is_compressed = 1;
-  stream = fopen_b(filename,NULL,0,"rb");
+  if(filename == NULL)return 0;
+  stream = fopen_b(filename, NULL, 0, "rb");
   if(stream == NULL){
-    if(is_compressed == 1){
-      printf(" The compressed boundary file %s failed to open\n", filename);
-    }
-    else{
-      printf(" The boundary file %s failed to open\n", filename);
-    }
+    printf(" The boundary file %s failed to open\n", filename);
+    return 0;
   }
 
   *error = 0;
   if(max_buffer_size != NULL)*max_buffer_size = 0;
+  FORTREAD_m(&one, 4, 1, stream);
+  FORTREAD_m(&version, 4, 1, stream);
 
-  if(is_compressed==1){
-    // OUTPUT
-    // 1
-    // completion (0/1)
-    // fileversion (compressed format)
-    // min max (used to perform conversion)
-    // for each time step
-    // time
-    // nval1,nval2,nval3,nval4
-    // ncompressed
-    // compressed_1,...,compressed_ncompressed
-    fseek_m(stream, 20, SEEK_CUR);
-  }
-  else{
-    FORTREAD_m(&one, 4, 1, stream);
-    FORTREAD_m(&version, 4, 1, stream);
-  }
-
-  geom_offset = 0;
   ntimes_local = 0;
   nvars_local = 0;
-  if(geom_offset_flag==NULL||*geom_offset_flag==BUILD_GEOM_OFFSETS||time_frame==ALL_FRAMES){
+  if(geom_offset_flag == NULL || *geom_offset_flag == BUILD_GEOM_OFFSETS || time_frame == ALL_FRAMES){
     frame_start = 0;
   }
   else{
     frame_start = time_frame;
-    if(geom_offsets!=NULL)fseek_m(stream, geom_offsets[time_frame], SEEK_CUR);
   }
-  int count = 0;
-  for(iframe=frame_start;;iframe++){
+  for(iframe = frame_start;;iframe++){
     int nvals[4], nskip;
 
-    if(geom_offset_flag!=NULL&&*geom_offset_flag==BUILD_GEOM_OFFSETS)geom_offsets[geom_offset_index] = geom_offset;
-    if(is_compressed==1){
-      count_read = fread_m(&time, 4, 1, stream);
-      geom_offset += 4;
-    }
-    else{
-      FORTREAD_m(&time, 4, 1, stream);
-      geom_offset += (4+4+4);
-    }
+    FORTREAD_m(&time, 4, 1, stream);
     if(count_read != 1)break;
-    if(is_compressed==1){
-      int ncvals;
-      int ntotal;
-
-      fread_m(nvals, 4, 4, stream);
-      if(max_buffer_size != NULL){
-        ntotal = nvals[0] + nvals[1] + nvals[2] + nvals[3];
-        *max_buffer_size = MAX(*max_buffer_size, ntotal);
-      }
-      geom_offset += 16;
-      fread_m(&ncvals, 4, 1, stream);
-      if(cvals_offsets != NULL){
-        if(count == 0){
-          cvals_offsets[count] = 0;
-        }
-        else{
-          cvals_offsets[count] = cvals_offsets[count-1] + cvals_sizes[count-1];
-        }
-        cvals_sizes[count] = ncvals;
-        count++;
-      }
-      geom_offset += 4;
-      nvars_local += ncvals;
-      fseek_m(stream, ncvals, SEEK_CUR);
-      geom_offset += ncvals;
-    }
-    else{
-      FORTREAD_m(nvals, 4, 4, stream);
-      geom_offset += (4+4*4+4);
-      if(count_read != 4)break;
-      nvert_s = nvals[0];
-      nface_s = nvals[1];
-      nvert_d = nvals[2];
-      nface_d = nvals[3];
-      nskip = 0;
-      if(nvert_s>0)nskip += 4 + 4*nvert_s + 4;
-      if(nface_s>0)nskip += 4 + 4*nface_s + 4;
-      if(nvert_d>0)nskip += 4 + 4*nvert_d + 4;
-      if(nface_d>0)nskip += 4 + 4*nface_d + 4;
-      geom_offset += nskip;
-    }
-    if(time_frame==ALL_FRAMES||time_frame==iframe){
-      if(is_compressed == 0){
-        nvars_local += nvert_s + nvert_d + nface_s + nface_d;
-      }
+    FORTREAD_m(nvals, 4, 4, stream);
+    if(count_read != 4)break;
+    nvert_s = nvals[0];
+    nface_s = nvals[1];
+    nvert_d = nvals[2];
+    nface_d = nvals[3];
+    nskip = 0;
+    if(nvert_s > 0)nskip += 4 + 4*nvert_s + 4;
+    if(nface_s > 0)nskip += 4 + 4*nface_s + 4;
+    if(nvert_d > 0)nskip += 4 + 4*nvert_d + 4;
+    if(nface_d > 0)nskip += 4 + 4*nface_d + 4;
+    if(time_frame == ALL_FRAMES || time_frame == iframe){
+      nvars_local += nvert_s + nvert_d + nface_s + nface_d;
       ntimes_local++;
     }
     geom_offset_index++;
-    if(geom_offset_flag!=NULL&&*geom_offset_flag==GET_GEOM_OFFSETS&&time_frame==iframe)break;
-    if(is_compressed == 0){
-      if(fseek_m(stream, nskip, SEEK_CUR) != 0)break;
-    }
+    if(geom_offset_flag != NULL && *geom_offset_flag == GET_GEOM_OFFSETS && time_frame == iframe)break;
+    if(fseek_m(stream, nskip, SEEK_CUR) != 0)break;
   }
   fclose_b(stream);
   *nvars = nvars_local;
-  if(geom_offset_flag!=NULL&&*geom_offset_flag==BUILD_GEOM_OFFSETS)*geom_offset_flag = geom_offset_index;
+  if(geom_offset_flag != NULL && *geom_offset_flag == BUILD_GEOM_OFFSETS)*geom_offset_flag = geom_offset_index;
   return ntimes_local;
 }
 
@@ -2185,12 +2114,8 @@ FILE_SIZE GetGeomData(patchdata *patchi, char *filename, int load_flag, int ntim
   int count;
   float time;
   int iframe, frame_start, frame_stop;
-  char *ext=NULL;
-  int is_compressed = 0;
-  float valminmax[2];
-  unsigned char *cvals;
 
-  //***format (uncompressed)
+  //***format
   // 1
   // version
   // for each time step:
@@ -2201,49 +2126,21 @@ FILE_SIZE GetGeomData(patchdata *patchi, char *filename, int load_flag, int ntim
   // if(nvert_dynamic>0)vals_1, ...vals_nvert_dynamic
   // if(ntri_dynamic>0) vals_1, ...vals_ntri_dynamic
 
-  //*** compressed (compressed)
-  // 1
-  // completion (0/1)
-  // fileversion (compressed format)
-  // min max (used to perform conversion)
-  // for each time step
-  // time
-  // ncompressed
-  // compressed_1,...,compressed_ncompressed
-
   FILE_m *stream;
   int count_read;
 
-  cvals = (unsigned char *)vals;
   *error = 1;
   if(filename==NULL)return 0;
-  ext = strrchr(filename, '.');
-  if(ext != NULL && strcmp(ext, ".svz") == 0)is_compressed = 1;
   stream = fopen_b(filename, NULL, 0, "rb");
   file_size = GetFileSizeSMV(filename);
   if(stream == NULL){
-    if(is_compressed == 1){
-      printf(" The compressed boundary file %s failed to open\n", filename);
-    }
-    else{
     printf(" The boundary file %s failed to open\n", filename);
-    }
     return 0;
   }
 
   *error = 0;
-  if(is_compressed == 1){
-    int completion;
-
-    fread_m(&one, 4, 1, stream);
-    fread_m(&completion, 4, 1, stream);
-    fread_m(&version, 4, 1, stream);
-    fread_m(valminmax, 4, 2, stream);
-  }
-  else{
-    FORTREAD_m(&one, 4, 1, stream);
-    FORTREAD_m(&version, 4, 1, stream);
-  }
+  FORTREAD_m(&one, 4, 1, stream);
+  FORTREAD_m(&version, 4, 1, stream);
   nvars = 0;
   count = 0;
   if(time_frame==ALL_FRAMES){
@@ -2257,79 +2154,57 @@ FILE_SIZE GetGeomData(patchdata *patchi, char *filename, int load_flag, int ntim
   }
   for(iframe = frame_start; iframe<frame_stop; iframe++){
     int nvals_local[4];
-    int ncompressed;
 
-    if(is_compressed == 1){
-      fread_m(&time, 4, 1, stream);
-    }
-    else{
-      FORTREAD_m(&time, 4, 1, stream);
-      if(count_read!=1)break;
-    }
+    FORTREAD_m(&time, 4, 1, stream);
+    if(count_read!=1)break;
     if(time_frame==ALL_FRAMES||time_frame==iframe)times[count] = time;
-    if(is_compressed == 1){
-      fread_m(nvals_local, 4, 4, stream);
-      fread_m(&ncompressed, 4, 1, stream);
-    }
-    else{
-      FORTREAD_m(nvals_local, 4, 4, stream);
-      if(count_read != 4)break;
-    }
+    FORTREAD_m(nvals_local, 4, 4, stream);
+    if(count_read != 4)break;
     nvert_s = nvals_local[0];
     ntri_s  = nvals_local[1];
     nvert_d = nvals_local[2];
     ntri_d  = nvals_local[3];
     if(time_frame==ALL_FRAMES||time_frame==iframe)nstatics[count] = nvert_s+ntri_s;
 
-    if(is_compressed == 1){
-      if(ncompressed>0){
-        fread_m(cvals, 1, ncompressed, stream);
-        cvals += ncompressed;
+    if(nvert_s > 0){
+      if(time_frame == ALL_FRAMES || time_frame == iframe){
+        FORTREAD_m(vals + nvars, 4, nvert_s, stream);
+        if(count_read!=nvert_s)break;
+        nvars += nvert_s;
+      }
+      else{
+        fseek_m(stream, 4 + 4 * nvert_s + 4, SEEK_CUR);
       }
     }
-    else{
-      if(nvert_s > 0){
-        if(time_frame == ALL_FRAMES || time_frame == iframe){
-          FORTREAD_m(vals + nvars, 4, nvert_s, stream);
-          if(count_read!=nvert_s)break;
-          nvars += nvert_s;
-        }
-        else{
-          fseek_m(stream, 4 + 4 * nvert_s + 4, SEEK_CUR);
-        }
+    if(ntri_s > 0){
+      if(time_frame == ALL_FRAMES || time_frame == iframe){
+        FORTREAD_m(vals + nvars, 4, ntri_s, stream);
+        if(count_read!=ntri_s)break;
+        nvars += ntri_s;
       }
-      if(ntri_s > 0){
-        if(time_frame == ALL_FRAMES || time_frame == iframe){
-          FORTREAD_m(vals + nvars, 4, ntri_s, stream);
-          if(count_read!=ntri_s)break;
-          nvars += ntri_s;
-        }
-        else{
-          fseek_m(stream, (4 + 4 * ntri_s + 4), SEEK_CUR);
-        }
+      else{
+        fseek_m(stream, (4 + 4 * ntri_s + 4), SEEK_CUR);
       }
     }
     if(time_frame == ALL_FRAMES || time_frame == iframe)ndynamics[count] = nvert_d + ntri_d;
-    if(is_compressed == 0){
-      if(nvert_d > 0){
-        if(time_frame == ALL_FRAMES || time_frame == iframe){
-          FORTREAD_m(vals + nvars, 4, nvert_d, stream);
-          if(count_read!=nvert_d)break;
-          nvars += nvert_d;
-        }
-        else{
-          fseek_m(stream, 4 + 4 * nvert_d + 4, SEEK_CUR);
-        }
+    if(nvert_d > 0){
+      if(time_frame == ALL_FRAMES || time_frame == iframe){
+        FORTREAD_m(vals + nvars, 4, nvert_d, stream);
+        if(count_read!=nvert_d)break;
+        nvars += nvert_d;
       }
-      if(ntri_d > 0){
-        if(time_frame == ALL_FRAMES || time_frame == iframe){
-          FORTREAD_m(vals + nvars, 4, ntri_d, stream);
-          if(count_read!=ntri_d)break;
-          nvars += ntri_d;
-        }
-        else{
-          fseek_m(stream, 4 + 4 * ntri_d + 4, SEEK_CUR);
-        }
+      else{
+       fseek_m(stream, 4 + 4 * nvert_d + 4, SEEK_CUR);
+      }
+    }
+    if(ntri_d > 0){
+      if(time_frame == ALL_FRAMES || time_frame == iframe){
+        FORTREAD_m(vals + nvars, 4, ntri_d, stream);
+        if(count_read!=ntri_d)break;
+        nvars += ntri_d;
+      }
+      else{
+        fseek_m(stream, 4 + 4 * ntri_d + 4, SEEK_CUR);
       }
     }
     if(time_frame==iframe){
@@ -2353,7 +2228,6 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
   FILE_SIZE return_filesize = 0;
   float total_time;
   int *geom_offsets = NULL, geom_offset_flag;
-  int *cvals_offsets = NULL, *cvals_sizes = NULL;
   int max_buffer_size = 0;
   unsigned char *cbuffer = NULL;
 
@@ -2387,21 +2261,13 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
   if(load_flag==UNLOAD){
     plotstate = GetPlotState(DYNAMIC_PLOTS);
     if(patchi->boundary==1)UpdateBoundaryType();
-    UpdateUnitDefs();
     UpdateTimes();
     PrintMemoryInfo;
     return 0;
   }
   if(patchi->skip == 1)return 0;
 
-  char *ext = NULL;
-  ext = strrchr(patchi->file, '.');
-  if(ext != NULL && strcmp(ext, ".svz") == 0){
-    patchi->is_compressed = 1;
-    NewMemory((void **)&cvals_offsets, MAX_FRAMES * sizeof(int));
-    NewMemory((void **)&cvals_sizes,   MAX_FRAMES * sizeof(int));
-  }
-  if(time_value != NULL){
+  if(time_value != NULL && flag==1){
     NewMemory((void **)&geom_offsets, MAX_FRAMES * sizeof(int));
     geom_offset_flag = BUILD_GEOM_OFFSETS;
   }
@@ -2409,11 +2275,11 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
     geom_offset_flag = GET_GEOM_OFFSETS;
   }
 
-  if(flag==1&&patchi->is_compressed==0){
+  if(flag==1){
     ntimes_local = GetGeomDataSizeFixed(patchi, &nvals, time_frame, geom_offsets, &geom_offset_flag, &max_buffer_size, &error);
   }
   else{
-    ntimes_local = GetGeomDataSize(patchi->file, &nvals, time_frame, cvals_offsets, cvals_sizes, geom_offsets, &geom_offset_flag, &max_buffer_size, &error);
+    ntimes_local = GetGeomDataSize(patchi->file, &nvals, time_frame, &geom_offset_flag, &max_buffer_size, &error);
   }
   if(max_buffer_size > 0){
     NewMemory((void **)&cbuffer, max_buffer_size);
@@ -2423,7 +2289,7 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
     patchi->cbuffer = NULL;
   }
   patchi->cbuffer_size = max_buffer_size;
-  if(time_value!=NULL){
+  if(time_value!=NULL && flag==1){
     if(geom_offset_flag>0){
       ResizeMemory((void **)&geom_offsets, geom_offset_flag*sizeof(int));
       if(patchi!=NULL)patchi->geom_offsets = geom_offsets;
@@ -2438,8 +2304,6 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
       if(slicei!=NULL)geom_offsets = slicei->geom_offsets;
     }
   }
-  patchi->cvals_offsets = cvals_offsets;
-  patchi->cvals_sizes   = cvals_sizes;
 
   if(ntimes_local>0){
     NewMemory((void **)&patchi->geom_nstatics,             ntimes_local*sizeof(int));
@@ -2452,14 +2316,8 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
     NewMemory((void **)&patchi->geom_vals_dynamic_offset,  ntimes_local*sizeof(int));
   }
   if(nvals>0){
-    if(patchi->is_compressed==1){
-      patchi->is_compressed = 1;
-      NewMemory((void **)&patchi->geom_vals, nvals*sizeof(char));
-    }
-    else{
-      NewMemory((void **)&patchi->geom_vals, nvals * sizeof(float));
-      NewMemory((void **)&patchi->geom_ivals, nvals * sizeof(char));
-    }
+    NewMemory((void **)&patchi->geom_vals, nvals * sizeof(float));
+    NewMemory((void **)&patchi->geom_ivals, nvals * sizeof(char));
   }
   int filesize;
 
@@ -2548,6 +2406,27 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
         return 0;
       }
     }
+    if(boundary_average_flag==1){
+      int data_per_timestep, nvals2, ntimes;
+      float *times, **qvalptrs=NULL;
+      char boundary_label[256];
+
+      show_boundary_average = 1;
+      nvals2 = patchi->geom_nvals;
+      times = patchi->geom_times;
+      ntimes = patchi->ngeom_times;
+      data_per_timestep = nvals2/ntimes;
+      NewMemory((void **)&qvalptrs, ntimes*sizeof(float *));
+      for(i = 0; i < ntimes; i++){
+        qvalptrs[i] = patchi->geom_vals + i*data_per_timestep;
+      }
+      sprintf(boundary_label, "averaging data - mesh %i", patchi->blocknumber+1);
+      if(TimeAverageData(boundary_label, qvalptrs, qvalptrs, nvals2, data_per_timestep, times, ntimes, boundary_average_interval)==1){
+        show_boundary_average = 0;
+      }
+      FREEMEMORY(qvalptrs);
+    }
+
     int set_valmin, set_valmax;
     float valmin, valmax;
     char *label;
@@ -2588,7 +2467,7 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
     slicei->valmax_slice    = qmax;
     if(slice_average_flag==1){
       int data_per_timestep, nvals2, ntimes;
-      float *times, **qvalptrs;
+      float *times, **qvalptrs=NULL;
       char slice_label[256];
 
       show_slice_average = 1;
@@ -2604,6 +2483,7 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
       if(TimeAverageData(slice_label, qvalptrs, qvalptrs, nvals2, data_per_timestep, times, ntimes, slice_average_interval)==1){
         show_slice_average = 0;
       }
+      FREEMEMORY(qvalptrs);
     }
     slicei->valmin_slice    = qmin;
     slicei->valmax_slice    = qmax;
@@ -2652,9 +2532,23 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
     if(force_bound_update == 1 || current_script_command != NULL)bound_update = 1;
     if(patchi->boundary == 1){
       if(bound_update==1||patch_bounds_defined==0 || BuildGbndFile(BOUND_PATCH) == 1){
+        int set_valmin_save, set_valmax_save;
+        float qmin_save, qmax_save;
+
+        // Preserve user bounds when recomputing geometry boundary bounds.
+        GLUIGetMinMax(BOUND_PATCH, patchi->label.shortlabel, &set_valmin_save, &qmin_save, &set_valmax_save, &qmax_save);
         GetGlobalPatchBounds(1,DONOT_SET_MINMAX_FLAG,patchi->label.shortlabel);
         SetLoadedPatchBounds(NULL, 0);
         GLUIPatchBoundsCPP_CB(BOUND_DONTUPDATE_COLORS);
+        if(set_valmin_save == BOUND_SET_MIN){
+          SetPatchMin(set_valmin_save, qmin_save, patchi->label.shortlabel);
+        }
+        if(set_valmax_save == BOUND_SET_MAX){
+          SetPatchMax(set_valmax_save, qmax_save, patchi->label.shortlabel);
+        }
+        if(set_valmin_save == BOUND_SET_MIN || set_valmax_save == BOUND_SET_MAX){
+          UpdateAllBoundaryColors(0);
+        }
       }
     }
     else{
@@ -2685,7 +2579,6 @@ FILE_SIZE ReadGeomData(patchdata *patchi, slicedata *slicei, int load_flag, int 
 //    }
     PRINT_TIMER(geom_color_timer, "update boundary colors");
 
-    UpdateUnitDefs();
     UpdateTimes();
     force_redisplay = 1;
     UpdateFrameNumber(1);
@@ -3812,16 +3705,11 @@ void DrawGeomVData(vslicedata *vd){
 
 /* ------------------ DrawGeomData ------------------------ */
 
-#define GEOMVAL(index) ( patchi->is_compressed==0 ? vals[(index)] : (float)cvals[(index)] )
 #define GEOMTEXTURE(index, vmin, vmax) ( CLAMP( (vals[(index)]-vmin)/(vmax-vmin),0.0,1.0) )
-#define GEOMTEXTURE2(geomval, vmin, vmax) ( \
-        patchi->is_compressed==0 ? \
-        CLAMP( (geomval-vmin)/(vmax-vmin),0.0,1.0) : \
-        CLAMP( (float)geomval/255.0,0.0,1.0) \
-        )
+#define GEOMTEXTURE2(geomval, vmin, vmax) ( CLAMP( (geomval-vmin)/(vmax-vmin),0.0,1.0) )
 void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
   int i;
-  unsigned char *ivals, *cvals;
+  unsigned char *ivals;
   int is_ccell = 0;
   float *vals=NULL;
 
@@ -3833,7 +3721,7 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
   GLUIGetOnlyMinMax(BOUND_PATCH, label, &set_valmin, &ttmin, &set_valmax, &ttmax);
 
   float rvals[3];
-  float valmin, valmax;
+  float valmin=0.0, valmax=1.0;
   if(sd!=NULL){
     valmin = sd->valmin_slice;
     valmax = sd->valmax_slice;
@@ -3844,18 +3732,22 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
   }
 
   if(strcmp(patchi->label.shortlabel, "ccell")==0)is_ccell = 1;
+  vals = patchi->geom_vals + patchi->geom_vals_static_offset[patchi->geom_itime];
   if(geom_type==GEOM_STATIC){
-    vals = patchi->geom_vals + patchi->geom_vals_static_offset[patchi->geom_itime];
-    cvals = patchi->cbuffer;
     ivals = patchi->geom_ival_static;
   }
   else{
     ivals = patchi->geom_ival_dynamic;
   }
-  // draw surfaces
+
+  //-----------------------------------------------------------------
+  //*** draw surfaces
+  //-----------------------------------------------------------------
 
   if(
-    (patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY&&show_boundary_shaded == 1)||
+    (
+    vis_boundary_type[INTERIORwall] == 1 &&
+    patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY&&show_boundary_shaded == 1)||
     (patchi->patch_filetype == PATCH_GEOMETRY_SLICE &&(
      show_slice_shaded[IN_CUTCELL_GLUI]==1||
      show_slice_shaded[IN_SOLID_GLUI]==1||
@@ -3925,7 +3817,7 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
 
           trianglei = triangles + j;
           if(patchi->patch_filetype==PATCH_GEOMETRY_BOUNDARY){
-            rvals[0] = GEOMVAL(j);
+            rvals[0] = vals[j];
             if(is_time_arrival == 1 && rvals[0] > TOA_LIMIT)continue;
             rvals[0] = GEOMTEXTURE2(rvals[0], ttmin, ttmax);
             ival = CLAMP(rvals[0] * 255.0, 0, 255);
@@ -3996,7 +3888,9 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
             if(insolid == IN_GAS     && show_slice_shaded[IN_GAS_GLUI] == 0)continue;
           }
           else if(patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY){
-            if(show_boundary_shaded == 0)continue;
+            if(show_boundary_shaded == 0
+            || vis_boundary_type[INTERIORwall] == 0
+            )continue;
           }
 
           if(sd==NULL||sd->cell_center==1){
@@ -4058,10 +3952,15 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
     }
   }
 
-  // draw lines
+  //-----------------------------------------------------------------
+  //*** draw lines
+  //-----------------------------------------------------------------
 
   if(
-    (patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY&&show_boundary_outline == 1)||
+    (
+      vis_boundary_type[INTERIORwall] == 1 &&
+      patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY &&
+      show_boundary_outline == 1)||
     (patchi->patch_filetype == PATCH_GEOMETRY_SLICE &&(
      show_slice_outlines[IN_CUTCELL_GLUI]==1||
      show_slice_outlines[IN_SOLID_GLUI]==1||
@@ -4138,7 +4037,10 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
               draw_foreground=0;
             }
           }
-          if(patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY&&show_boundary_outline == 1){
+          if(
+             vis_boundary_type[INTERIORwall] == 1 &&
+             patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY &&
+             show_boundary_outline == 1){
             int insolid, insolid_glui = -1;
 
             insolid = trianglei->insolid & 3;
@@ -4169,7 +4071,12 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
           }
           else{
             if(sd==NULL||sd->cell_center==1){
-              color0 = rgb_patch+4*ivals[j];
+              int ival;
+              float rval;
+
+              rval = GEOMTEXTURE2(vals[j], ttmin, ttmax);
+              ival = CLAMP(rval*255.0, 0, 255);
+              color0 = rgb_patch+4*ival;
               color1 = color0;
               color2 = color0;
             }
@@ -4207,10 +4114,15 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
     }
   }
 
-  // draw points
+  //-----------------------------------------------------------------
+  //*** draw points
+  //-----------------------------------------------------------------
 
   if(
-    (patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY&&show_boundary_points == 1)||
+    (
+      vis_boundary_type[INTERIORwall] == 1 &&
+      patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY &&
+      show_boundary_points == 1)||
     (patchi->patch_filetype == PATCH_GEOMETRY_SLICE &&(
      show_slice_points[IN_CUTCELL_GLUI]==1||
      show_slice_points[IN_SOLID_GLUI]==1||
@@ -4272,7 +4184,9 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
             draw_foreground=0;
           }
         }
-        if(patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY&&show_boundary_points == 1){
+        if(
+           vis_boundary_type[INTERIORwall] == 1 &&
+           patchi->patch_filetype == PATCH_GEOMETRY_BOUNDARY&&show_boundary_points == 1){
             if(show_boundary_shaded==1){
               draw_foreground=1;
             }
@@ -4284,10 +4198,9 @@ void DrawGeomData(int flag, slicedata *sd, patchdata *patchi, int geom_type){
           glColor4fv(foregroundcolor);
         }
         else{
-          int color_index;
-
-          color_index = ivals[j];
-          color = rgb_patch + 4 * color_index;
+          float rval = GEOMTEXTURE2(vals[j], ttmin, ttmax);
+          int   ival = CLAMP(rval*255.0, 0, 255);
+          color = rgb_patch+4*ival;
           glColor3fv(color);
         }
 

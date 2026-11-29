@@ -203,7 +203,7 @@ EXTERNCPP int IsFileNewer(char *file1, char *file2);
  * @return A buffer allocated by NEWMEMORY or NULL if an error occurred
  * (including hitting the maximum buffer size).
  */
-EXTERNCPP char *GetBinPath();
+EXTERNCPP char *GetBinPath(void);
 /**
  * @brief Get the SMV root directory. This is the root directory where ancillary
  * files such as textures, object definitions, and global configurations files
@@ -218,7 +218,7 @@ EXTERNCPP char *GetBinPath();
  * @return A buffer allocated by NEWMEMORY or NULL if an error occurred
  * (including hitting the maximum buffer size).
  */
-EXTERNCPP char *GetSmvRootDir();
+EXTERNCPP char *GetSmvRootDir(void);
 /**
  * @brief Get the path of a subdirectory of the smokeview root directory.
  *
@@ -249,7 +249,7 @@ EXTERNCPP char *CombinePaths(const char *path_a, const char *path_b);
  * constructed.
  */
 EXTERNCPP char *GetSmvRootFile(const char *path);
-EXTERNCPP char *GetSmvUserDir();
+EXTERNCPP char *GetSmvUserDir(void);
 EXTERNCPP char *GetSmvUserFile(const char *path);
 /**
  * @brief Get the path of the smokeview config directory. This is generally in a
@@ -259,7 +259,7 @@ EXTERNCPP char *GetSmvUserFile(const char *path);
  * @return A buffer allocated by NEWMEMORY or NULL if an error occurred
  * (including hitting the maximum buffer size).
  */
-EXTERNCPP char *GetUserConfigDir();
+EXTERNCPP char *GetUserConfigDir(void);
 EXTERNCPP char *GetHomeDir(void);
 /**
  * @brief Get the path of a subdirectory of the smokeview config directory. This
@@ -269,23 +269,9 @@ EXTERNCPP char *GetHomeDir(void);
  * (including hitting the maximum buffer size).
  */
 EXTERNCPP char *GetUserConfigSubPath(const char *subdir);
-/**
- * @brief Get the path to the smokeview configuration file in the root directory
- * (i.e. the install directory).
- *
- * @return The path to the configuration file, allocated with NEWMEMORY.
- */
-EXTERNCPP char *GetSystemIniPath();
-/**
- * @brief Get the path to the smokeview configuration file in the user's config
- * directory. This is usually $HOME/.smokeview/smokeview.ini.
- *
- * @return The path allocated with NEWMEMORY.
- */
 EXTERNCPP char *GetScratchFilename(char *file);
-EXTERNCPP char *GetUserIniPath();
-EXTERNCPP char *GetUserColorbarDirPath();
-EXTERNCPP char *GetSmokeviewHtmlPath();
+EXTERNCPP char *GetUserColorbarDirPath(void);
+EXTERNCPP char *GetSmokeviewHtmlPath(void);
 EXTERNCPP void PrintTime(const char *tag, int line, float *timer,
                          const char *label, int stop_flag);
 

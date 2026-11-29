@@ -124,20 +124,13 @@ class bounds_dialog{
     void Callback(int var), GLUI_Update_CB PROC_CB, procdata *procinfo, int *nprocinfo);
   void setupNoGraphics(const char *file_type, cpp_boundsdata *bounds, int nbounds);
   void set_cache_flag(int cache_flag);
-  int  get_chopmin(char *label, int *set_valmin, float *valmin);
-  int  get_chopmax(char *label, int *set_valmax, float *valmax);
-  int  set_chopmin(char *label, int set_valmin, float valmin);
   int  set_chopmax(char *label, int set_valmax, float valmax);
   int  set_min(char *label, int set_valmin, float valmin);
   void set_min_all(int *set_valmin, float *valmin, int nvals);
-  void get_global_minmax_all(float *valmin, float *valmax, int nvals);
-  void get_loaded_minmax_all(float *valmin, float *valmax, int nvals);
   void set_global_minmax_all(float *valmin, float *valmax, int nvals);
   void set_loaded_minmax_all(float *valmin, float *valmax, int nvals);
   int  set_max(char *label, int set_valmax, float valmax);
   void set_max_all(int *set_valmax, float *valmax, int nvals);
-  void set_plot_minmax(float p_min, float p_max);
-  void set_plot_minmax_clamp(float p_min, float p_max);
   void set_research_mode(int flag);
   void open_minmax(void);
 
@@ -155,42 +148,6 @@ int InPercentileMode(void);
 
 //bounds_dialog::bounds_dialog(void){
 //}
-
-/* ------------------ SmvRound ------------------------ */
-
-float SmvRound(float val, int n){
-  float return_val;
-  char c_val[32];
-
-  Float2String(c_val, val, n, force_fixedpoint);
-  sscanf(c_val, "%f", &return_val);
-
-  return return_val;
-}
-
-/* ------------------ set_plot_minmax ------------------------ */
-
-void bounds_dialog::set_plot_minmax(float p_min, float p_max){
-  float p_min_round, p_max_round;
-
-  p_min_round = SmvRound(p_min, 4);
-  p_max_round = SmvRound(p_max, 4);
-  if(SPINNER_plot_min!=NULL)SPINNER_plot_min->set_float_val(p_min_round);
-  if(SPINNER_plot_max!=NULL)SPINNER_plot_max->set_float_val(p_max_round);
-}
-
-/* ------------------ set_plot_minmax_clamp ------------------------ */
-
-void bounds_dialog::set_plot_minmax_clamp(float p_min, float p_max){
-  p_min = SmvRound(p_min, 4);
-  p_max = SmvRound(p_max, 4);
-  if(SPINNER_plot_min!=NULL){
-    SPINNER_plot_min->set_float_limits(p_min, p_max);
-  }
-  if(SPINNER_plot_max!=NULL){
-    SPINNER_plot_max->set_float_limits(p_min, p_max);
-  }
-}
 
 /* ------------------ set_cache_flag ------------------------ */
 
@@ -492,60 +449,6 @@ int bounds_dialog::get_valtype(void){
   return bounds.set_valtype;
 }
 
-/* ------------------ set_chopmin ------------------------ */
-
-int bounds_dialog::set_chopmin(char *label, int set_valmin, float valmin){
-  int i;
-
-  for(i = 0; i<nall_bounds; i++){
-    cpp_boundsdata *boundi;
-
-    boundi = all_bounds+i;
-    if(strcmp(boundi->label, label)==0){
-      boundi->set_chopmin = set_valmin;
-      boundi->chopmin     = valmin;
-      return 1;
-    }
-  }
-  return 0;
-}
-
-/* ------------------ get_chopmin ------------------------ */
-
-int bounds_dialog::get_chopmin(char *label, int *set_chopmin, float *chopmin){
-  int i;
-
-  for(i = 0; i < nall_bounds; i++){
-    cpp_boundsdata *boundi;
-
-    boundi = all_bounds + i;
-    if(strcmp(boundi->label, label) == 0){
-      *set_chopmin = boundi->set_chopmin;
-      *chopmin = boundi->chopmin;
-      return 1;
-    }
-  }
-  return 0;
-}
-
-/* ------------------ get_chopmax ------------------------ */
-
-int bounds_dialog::get_chopmax(char *label, int *set_chopmax, float *chopmax){
-  int i;
-
-  for(i = 0; i < nall_bounds; i++){
-    cpp_boundsdata *boundi;
-
-    boundi = all_bounds + i;
-    if(strcmp(boundi->label, label) == 0){
-      *set_chopmax = boundi->set_chopmax;
-      *chopmax     = boundi->chopmax;
-      return 1;
-    }
-  }
-  return 0;
-}
-
 /* ------------------ set_chopmax ------------------------ */
 
 int bounds_dialog::set_chopmax(char *label, int set_valmax, float valmax){
@@ -641,38 +544,6 @@ void bounds_dialog::set_min_all(int *set_valmin, float *valmin, int nvals){
     boundi = all_bounds+i;
     boundi->set_valmin = set_valmin[i];
     boundi->valmin[boundi->set_valmin] = valmin[i];
-  }
-}
-
-/* ------------------ get_global_minmax_all ------------------------ */
-
-void bounds_dialog::get_global_minmax_all(float *valmin, float *valmax, int nvals){
-  int i, set_valmin, set_valmax;
-
-  set_valmin = BOUND_GLOBAL_MIN;
-  set_valmax = BOUND_GLOBAL_MAX;
-  for(i = 0; i < nall_bounds; i++){
-    cpp_boundsdata *boundi;
-
-    boundi = all_bounds + i;
-    valmin[i] = boundi->valmin[set_valmin];
-    valmax[i] = boundi->valmax[set_valmax];
-  }
-}
-
-/* ------------------ get_loaded_minmax_all ------------------------ */
-
-void bounds_dialog::get_loaded_minmax_all(float *valmin, float *valmax, int nvals){
-  int i, set_valmin, set_valmax;
-
-  set_valmin = BOUND_LOADED_MIN;
-  set_valmax = BOUND_LOADED_MAX;
-  for(i = 0; i < nall_bounds; i++){
-    cpp_boundsdata *boundi;
-
-    boundi = all_bounds + i;
-    valmin[i] = boundi->valmin[set_valmin];
-    valmax[i] = boundi->valmax[set_valmax];
   }
 }
 
@@ -2495,8 +2366,6 @@ extern GLUI *glui_shooter, *glui_tour, *glui_stereo, *glui_trainer;
 
 #define MEMCHECK 1
 
-GLUI_Button *BUTTON_globalalpha = NULL;
-GLUI_Button *BUTTON_updatebound = NULL;
 GLUI_Button *BUTTON_step=NULL;
 GLUI_Button *BUTTON_script_stop=NULL;
 GLUI_Button *BUTTON_script_start=NULL;
@@ -2535,9 +2404,8 @@ GLUI_Rollout *ROLLOUT_script = NULL;
 GLUI_Rollout *ROLLOUT_config = NULL;
 GLUI_Rollout *ROLLOUT_plot3d=NULL,*ROLLOUT_part=NULL,*ROLLOUT_slice=NULL,*ROLLOUT_bound=NULL,*ROLLOUT_iso=NULL;
 GLUI_Rollout *ROLLOUT_hvacduct=NULL, *ROLLOUT_hvacnode=NULL;
-GLUI_Rollout *ROLLOUT_iso_colors = NULL;
-GLUI_Rollout *ROLLOUT_smoke3d=NULL,*ROLLOUT_volsmoke3d=NULL;
-GLUI_Rollout *ROLLOUT_time=NULL,*ROLLOUT_colorbar=NULL;
+GLUI_Rollout *ROLLOUT_smoke3d=NULL;
+GLUI_Rollout *ROLLOUT_time=NULL;
 GLUI_Rollout *ROLLOUT_outputpatchdata=NULL;
 GLUI_Rollout *ROLLOUT_boundary_average=NULL;
 GLUI_Rollout *ROLLOUT_slice_settings = NULL;
@@ -2546,12 +2414,10 @@ GLUI_Rollout *ROLLOUT_showhide = NULL;
 GLUI_Rollout *ROLLOUT_slice_average = NULL;
 GLUI_Rollout *ROLLOUT_line_contour = NULL;
 GLUI_Rollout *ROLLOUT_slicedups = NULL;
-GLUI_Rollout *ROLLOUT_slice_2d_plots = NULL;
 GLUI_Rollout *ROLLOUT_vector = NULL;
 GLUI_Rollout *ROLLOUT_isosurface = NULL;
 GLUI_Rollout *ROLLOUT_boundary_settings = NULL;
 GLUI_Rollout *ROLLOUT_particle_settings=NULL;
-GLUI_Rollout *ROLLOUT_particle_histogram = NULL;
 GLUI_Rollout *ROLLOUT_files = NULL;
 GLUI_Rollout *ROLLOUT_split=NULL;
 GLUI_Rollout *ROLLOUT_autoload = NULL;
@@ -2570,16 +2436,11 @@ GLUI_Panel *PANEL_sliceload_option = NULL;
 GLUI_Panel *PANEL_slicevalues = NULL;
 GLUI_Panel *PANEL_plot3d=NULL;
 GLUI_Panel *PANEL_setmesh = NULL;
-GLUI_Panel *PANEL_mesh1 = NULL;
-GLUI_Panel *PANEL_mesh2 = NULL;
 GLUI_Panel *PANEL_addmesh = NULL;
 GLUI_Panel *PANEL_addremovemesh = NULL;
 GLUI_Panel *PANEL_boundary_temp_threshold=NULL;
 GLUI_Panel *PANEL_boundary_exterior_data = NULL;
 GLUI_Panel *PANEL_boundary_interior_data = NULL;
-#ifdef pp_BNDF_DEBUG
-GLUI_Panel *PANEL_boundary_patch_debug=NULL;
-#endif
 GLUI_Panel *PANEL_slice_buttonsA = NULL;
 GLUI_Panel *PANEL_boundary_outline_type = NULL;
 GLUI_Panel *PANEL_iso1 = NULL;
@@ -2589,12 +2450,10 @@ GLUI_Panel *PANEL_immersed = NULL;
 GLUI_Panel *PANEL_immersed_region = NULL;
 GLUI_Panel *PANEL_immersed_drawas = NULL;
 GLUI_Panel *PANEL_immersed_outlinetype = NULL;
-GLUI_Panel *PANEL_where = NULL;
 GLUI_Panel *PANEL_slicedup = NULL;
 GLUI_Panel *PANEL_vectorslicedup = NULL;
 GLUI_Panel *PANEL_iso_eachlevel = NULL;
 GLUI_Panel *PANEL_iso_alllevels = NULL;
-GLUI_Panel *PANEL_bounds = NULL;
 GLUI_Panel *PANEL_zone_a=NULL, *PANEL_zone_b=NULL;
 GLUI_Panel *PANEL_pan1=NULL;
 GLUI_Panel *PANEL_pan2=NULL;
@@ -2607,11 +2466,8 @@ GLUI_Panel *PANEL_script1c=NULL;
 GLUI_Panel *PANEL_script2a=NULL;
 GLUI_Panel *PANEL_script2b=NULL;
 GLUI_Panel *PANEL_script3=NULL;
-GLUI_Panel *PANEL_transparency2=NULL;
 GLUI_Panel *PANEL_mesh     = NULL;
-GLUI_Panel *PANEL_mesh_min = NULL;
 GLUI_Panel *PANEL_meshxyz[6];
-GLUI_Panel *PANEL_mesh_max = NULL;
 GLUI_Panel *PANEL_mesh_minmax = NULL;
 GLUI_Panel *PANEL_time2a=NULL;
 GLUI_Panel *PANEL_time2b=NULL;
@@ -2623,17 +2479,15 @@ GLUI_Panel *PANEL_coloring = NULL;
 GLUI_Panel *PANEL_split1L = NULL, *PANEL_split1H = NULL;
 GLUI_Panel *PANEL_split2L = NULL, *PANEL_split2H = NULL;
 GLUI_Panel *PANEL_split3 = NULL;
-GLUI_Panel *PANEL_extreme = NULL, *PANEL_cb8 = NULL, *PANEL_cb7 = NULL;
+GLUI_Panel *PANEL_extreme = NULL;
 GLUI_Panel *PANEL_extreme_min = NULL, *PANEL_extreme_max = NULL;
 GLUI_Panel *PANEL_slice_plot2da = NULL;
 GLUI_Panel *PANEL_slice_plot2db = NULL;
 GLUI_Panel *PANEL_slice_plot2dc = NULL;
 GLUI_Panel *PANEL_slice_plot2dd = NULL;
 GLUI_Panel *PANEL_slice_plot2de = NULL;
-GLUI_Panel *PANEL_slice_plot2df = NULL;
 GLUI_Panel *PANEL_loadbounds = NULL;
 GLUI_Panel *PANEL_intersection_box = NULL;
-GLUI_Panel *PANEL_read_test = NULL;
 GLUI_Panel *PANEL_geom_vis2 = NULL;
 GLUI_Panel *PANEL_geom_vis3 = NULL;
 GLUI_Panel *PANEL_data_vis2 = NULL;
@@ -2682,7 +2536,6 @@ GLUI_Spinner *SPINNER_labels_transparency_data = NULL;
 GLUI_Spinner *SPINNER_down_red = NULL, *SPINNER_down_green = NULL, *SPINNER_down_blue = NULL;
 GLUI_Spinner *SPINNER_up_red = NULL, *SPINNER_up_green = NULL, *SPINNER_up_blue = NULL;
 GLUI_Spinner *SPINNER_colorsplit[12];
-GLUI_Spinner *SPINNER_valsplit[3];
 GLUI_Spinner *SPINNER_max_mem_GB = NULL;
 
 GLUI_Listbox *LIST_scriptlist=NULL;
@@ -2704,14 +2557,10 @@ GLUI_Checkbox *CHECKBOX_show_boundary_outline=NULL;
 GLUI_Checkbox *CHECKBOX_show_all_exterior_patch_data = NULL;
 GLUI_Checkbox *CHECKBOX_hide_all_exterior_patch_data = NULL;
 GLUI_Checkbox *CHECKBOX_show_all_interior_patch_data = NULL;
-GLUI_Checkbox *CHECKBOX_hide_all_interior_patch_data = NULL;
 GLUI_Checkbox *CHECKBOX_show_exterior_walls[7];
 GLUI_Checkbox *CHECKBOX_show_mesh_geom[256];
 GLUI_Checkbox *CHECKBOX_show_mesh_data[256];
 
-#ifdef pp_BNDF_DEBUG
-GLUI_Checkbox *CHECKBOX_patch_debug[NPATCHES_DEBUG];
-#endif
 GLUI_Checkbox *CHECKBOX_use_partload_threads = NULL;
 GLUI_Checkbox *CHECKBOX_partfast = NULL;
 GLUI_Checkbox *CHECKBOX_show_slice_shaded = NULL;
@@ -2738,21 +2587,14 @@ GLUI_Spinner *SPINNER_plot2d_dt = NULL;
 GLUI_Spinner *SPINNER_meshclip[6];
 GLUI_Spinner *SPINNER_set_mesh = NULL;
 
-GLUI_Checkbox *CHECKBOX_slice_load_incremental=NULL;
 GLUI_Checkbox *CHECKBOX_color_vector_black = NULL;
 GLUI_Checkbox *CHECKBOX_show_node_slices_and_vectors=NULL;
-GLUI_Checkbox *CHECKBOX_show_cell_slices_and_vectors=NULL;
 GLUI_Checkbox *CHECKBOX_showchar=NULL, *CHECKBOX_showonlychar;
 GLUI_Checkbox *CHECKBOX_script_step=NULL;
-GLUI_Checkbox *CHECKBOX_constant_coloring=NULL;
-GLUI_Checkbox *CHECKBOX_data_coloring=NULL;
 GLUI_Checkbox *CHECKBOX_sort2=NULL;
 GLUI_Checkbox *CHECKBOX_smooth2=NULL;
-GLUI_Checkbox *CHECKBOX_multi_task=NULL;
 GLUI_Checkbox *CHECKBOX_showtracer=NULL;
-GLUI_Checkbox *CHECKBOX_cellcenter_slice_interp=NULL;
 GLUI_Checkbox *CHECKBOX_skip_subslice=NULL;
-GLUI_Checkbox *CHECKBOX_turb_slice=NULL;
 GLUI_Checkbox *CHECKBOX_average_slice=NULL;
 GLUI_Checkbox *CHECKBOX_average_boundary=NULL;
 GLUI_Checkbox *CHECKBOX_use_tload_begin=NULL;
@@ -2790,8 +2632,7 @@ GLUI_RadioGroup *RADIO_vectorslicedup = NULL;
 GLUI_RadioGroup *RADIO_showhide = NULL;
 GLUI_RadioGroup *RADIO_contour_type = NULL;
 GLUI_RadioGroup *RADIO_zone_setmin=NULL, *RADIO_zone_setmax=NULL;
-GLUI_RadioGroup *RADIO_bf=NULL, *RADIO_p3=NULL,*RADIO_slice=NULL;
-GLUI_RadioGroup *RADIO_part5=NULL;
+GLUI_RadioGroup *RADIO_bf=NULL,*RADIO_slice=NULL;
 GLUI_RadioGroup *RADIO_plot3d_isotype=NULL;
 GLUI_RadioGroup *RADIO_plot3d_display=NULL;
 GLUI_RadioGroup *RADIO2_plot3d_display = NULL;
@@ -2927,9 +2768,10 @@ extern "C" void UpdateShowExtPatch(int show_option, int hide_option){
 
 /* ------------------ UpdateShowIntPatch ------------------------ */
 
-extern "C" void UpdateShowIntPatch(int show_option, int hide_option){
-  if(CHECKBOX_show_all_interior_patch_data != NULL)CHECKBOX_show_all_interior_patch_data->set_int_val(show_option);
-  if(CHECKBOX_hide_all_interior_patch_data != NULL)CHECKBOX_hide_all_interior_patch_data->set_int_val(hide_option);
+extern "C" void UpdateShowIntPatch(int show_option){
+  if(CHECKBOX_show_all_interior_patch_data != NULL){
+    CHECKBOX_show_all_interior_patch_data->set_int_val(show_option);
+  }
 }
 
 /* ------------------ UpdateColorbarSelectionIndex ------------------------ */
@@ -3163,7 +3005,7 @@ extern "C" void GLUIUpdateColorbarFlip(void){
 
 /* ------------------ GLUISetLabelControls2 ------------------------ */
 
-extern "C" void GLUISetLabelControls2(){
+extern "C" void GLUISetLabelControls2(void){
   if(CHECKBOX_labels_shade!=NULL)CHECKBOX_labels_shade->set_int_val(setbw);
   if(CHECKBOX_labels_shadedata != NULL)CHECKBOX_labels_shadedata->set_int_val(setbwdata);
 }
@@ -3782,14 +3624,12 @@ extern "C" void BoundBoundCB(int var){
     updatemenu = 1;
     break;
   case SHOW_ALL_INTERIOR_PATCH_DATA:
-    hide_all_interior_patch_data = 1 - hide_all_interior_patch_data;
-    show_all_interior_patch_data = 1 - hide_all_interior_patch_data;
-    ShowBoundaryMenu(INTERIOR_WALL_MENU);
-    break;
-  case HIDE_ALL_INTERIOR_PATCH_DATA:
-    show_all_interior_patch_data = 1 - show_all_interior_patch_data;
-    hide_all_interior_patch_data = 1 - show_all_interior_patch_data;
-    ShowBoundaryMenu(INTERIOR_WALL_MENU);
+    if(glui_show_all_interior_patch_data==1){
+      ShowBoundaryMenu(SHOW_INTERIOR_WALL_MENU);
+    }
+    else{
+      ShowBoundaryMenu(HIDE_INTERIOR_WALL_MENU);
+    }
     break;
   case SHOW_ALL_EXTERIOR_PATCH_DATA:
     if(show_all_exterior_patch_data==1){
@@ -3969,7 +3809,6 @@ extern "C" void BoundBoundCB(int var){
     break;
   case FILE_RELOAD:
     if(global_scase.npatchinfo>0){
-//      BoundBoundCB(FILE_UPDATE);
       for(i = 0; i < global_scase.npatchinfo; i++){
         patchdata *patchi;
 
@@ -3980,6 +3819,12 @@ extern "C" void BoundBoundCB(int var){
           ReadBoundary(i,UNLOAD,&errorcode);
           ReadBoundary(i,LOAD,&errorcode);
         }
+      }
+      if(show_boundaryfiles_interior == 1){
+        ShowBoundaryMenu(SHOW_INTERIOR_WALL_MENU);
+      }
+      else{
+        ShowBoundaryMenu(HIDE_INTERIOR_WALL_MENU);
       }
     }
     break;
@@ -4725,35 +4570,6 @@ void AddMeshCheckbox(int icol,int nm, GLUI_Panel *PANEL, GLUI_Checkbox **CHECKBO
   }
 }
 
-#ifdef pp_BNDF_DEBUG
-#define SHOW_ALL_PATCHES 0
-#define HIDE_ALL_PATCHES 1
-/* ------------------ BoundDebugCB ------------------------ */
-
-void BoundDebugCB(int var){
-  int i;
-
-  switch(var){
-    case SHOW_ALL_PATCHES:
-      for(i=0; i<NPATCHES_DEBUG; i++){
-        bndf_vis_patch[i] = 1;
-      }
-      break;
-    case HIDE_ALL_PATCHES:
-      for(i=0; i<NPATCHES_DEBUG; i++){
-        bndf_vis_patch[i] = 0;
-      }
-      break;
-    default:
-      assert(FFALSE);
-      break;
-  }
-  for(i=0; i<NPATCHES_DEBUG; i++){
-    CHECKBOX_patch_debug[i]->set_int_val(bndf_vis_patch[i]);
-  }
-}
-#endif
-
 /* ------------------ GLUIBoundsSetup ------------------------ */
 
 extern "C" void GLUIBoundsSetup(int main_window){
@@ -4941,10 +4757,6 @@ extern "C" void GLUIBoundsSetup(int main_window){
     TOGGLE_ROLLOUT(subboundprocinfo, nsubboundprocinfo, ROLLOUT_outputpatchdata, BOUNDARY_OUTPUT_ROLLOUT, glui_bounds);
 
     glui_bounds->add_checkbox_to_panel(ROLLOUT_outputpatchdata, "Output data to file", &output_patchdata);
-#ifdef pp_BNDF_DEBUG
-    glui_bounds->add_checkbox_to_panel(ROLLOUT_outputpatchdata, "Output patch", &glui_output_patch);
-    glui_bounds->add_spinner_to_panel(ROLLOUT_outputpatchdata, "patch index", GLUI_SPINNER_INT, &glui_output_ipatch);
-#endif
 
     PANEL_outputpatchdata = glui_bounds->add_panel_to_panel(ROLLOUT_outputpatchdata, "", GLUI_PANEL_NONE);
 
@@ -5008,29 +4820,9 @@ extern "C" void GLUIBoundsSetup(int main_window){
     CHECKBOX_show_exterior_walls[UPwall] = glui_bounds->add_checkbox_to_panel(PANEL_boundary_exterior_data, "upper wall", vis_boundary_type + UPwall, SHOW_EXTERIOR_PATCH_DATA, BoundBoundCB);
 
     PANEL_boundary_interior_data = glui_bounds->add_panel_to_panel(ROLLOUT_boundary_settings, "interior data");
-    CHECKBOX_show_all_interior_patch_data = glui_bounds->add_checkbox_to_panel(PANEL_boundary_interior_data, "Show all", &hide_all_interior_patch_data, SHOW_ALL_INTERIOR_PATCH_DATA, BoundBoundCB);
-    glui_bounds->add_column_to_panel(PANEL_boundary_interior_data, false);
-    CHECKBOX_hide_all_interior_patch_data = glui_bounds->add_checkbox_to_panel(PANEL_boundary_interior_data, "Hide all", &show_all_interior_patch_data, HIDE_ALL_INTERIOR_PATCH_DATA, BoundBoundCB);
+    CHECKBOX_show_all_interior_patch_data = glui_bounds->add_checkbox_to_panel(PANEL_boundary_interior_data, "Show all", &glui_show_all_interior_patch_data, SHOW_ALL_INTERIOR_PATCH_DATA, BoundBoundCB);
 
     glui_bounds->add_checkbox_to_panel(ROLLOUT_boundary_settings, "output patch info when loading", &outout_patch_faces);
-#ifdef pp_BNDF_DEBUG
-    PANEL_boundary_patch_debug = glui_bounds->add_panel_to_panel(ROLLOUT_boundary_settings, "debug settings");
-    glui_bounds->add_checkbox_to_panel(PANEL_boundary_patch_debug, "draw 1", &bf_patch1);
-    glui_bounds->add_checkbox_to_panel(PANEL_boundary_patch_debug, "draw 2", &bf_patch2);
-    glui_bounds->add_checkbox_to_panel(PANEL_boundary_patch_debug, "draw 3", &bf_patch3);
-    glui_bounds->add_separator_to_panel(PANEL_boundary_patch_debug);
-
-    for(i = 0; i < NPATCHES_DEBUG; i++){
-      char vislabel[50];
-
-      bndf_vis_patch[i] = 1;
-      sprintf(vislabel, "patch %i", i+1);
-      CHECKBOX_patch_debug[i] = glui_bounds->add_checkbox_to_panel(PANEL_boundary_patch_debug, vislabel, bndf_vis_patch+i);
-
-    }
-    glui_bounds->add_button_to_panel(PANEL_boundary_patch_debug, "Show all patches", SHOW_ALL_PATCHES, BoundDebugCB);
-    glui_bounds->add_button_to_panel(PANEL_boundary_patch_debug, "Hide all patches", HIDE_ALL_PATCHES, BoundDebugCB);
-#endif
 
     if(nboundaryslicedups > 0){
       ROLLOUT_boundary_duplicates = glui_bounds->add_rollout_to_panel(ROLLOUT_bound, "Duplicates", false, BOUNDARY_DUPLICATE_ROLLOUT, SubBoundRolloutCB);

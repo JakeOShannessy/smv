@@ -292,12 +292,10 @@ typedef struct _meshdata {
   struct _meshdata *skip_nabors[6], *nabors[6];
 
   int *ptype;
-  unsigned int *zipoffset, *zipsize;
 
   float *xyzpatch_offset, *xyzpatch_no_offset, *xyzpatch_threshold;
   float *thresholdtime;
 
-  unsigned char *cpatchval_zlib, *cpatchval_iframe_zlib;
   unsigned char *cpatchval, *cpatchval_iframe;
   float *patch_times, *patch_timesi, *patchval;
   float *patchval_iframe;
@@ -321,7 +319,6 @@ typedef struct _meshdata {
   int itextureoffset;
 
   int maxtimes_boundary;
-  float vent_offset[3];
   int select_min, select_max;
 
   struct _clipdata *box_clipinfo;
@@ -432,10 +429,8 @@ typedef struct _partdata {
 
   char *file, *size_file, *reg_file, *bound_file;
   int have_bound_file;
-  int seq_id, autoload, loaded, skipload, request_load, display, reload,
-      finalize;
+  int seq_id, autoload, loaded, skipload, request_load, display, reload, finalize;
   int loadstatus, boundstatus;
-  int compression_type;
   int blocknumber;
   int *timeslist, ntimes, itime;
   FILE_SIZE bound_file_size;
@@ -544,27 +539,18 @@ typedef struct _clipdata {
   float zmin, zmax;
 } clipdata;
 
-/* --------------------------  compdata ------------------------------------ */
-
-typedef struct _compdata {
-  int offset, size;
-} compdata;
-
 /* --------------------------  slicedata ------------------------------------ */
 
 typedef struct _slicedata {
   int seq_id, autoload;
   char *file, *size_file, *bound_file;
   int have_bound_file;
-  char *comp_file, *reg_file;
-  char *geom_file;
+  char *reg_file, *geom_file;
   int finalize;
   int slcf_index;
   char *slicelabel;
   unsigned char *slice_mask;
-  int compression_type;
   int colorbar_autoflip;
-  FILE_SIZE ncompressed;
   int slice_filetype;
   struct _multislicedata *mslice;
   int menu_show;
@@ -584,12 +570,9 @@ typedef struct _slicedata {
   flowlabels label;
   float *qslicedata, *qsliceframe, *times, *qslice;
   unsigned char *times_map;
-  unsigned char *qslicedata_compressed;
-  unsigned char *slicecomplevel;
   unsigned char full_mesh;
   contour *line_contours;
   int nline_contours;
-  compdata *compindex;
   unsigned char *slicelevel;
   char menulabel[128];
   char menulabel2[128];
@@ -682,7 +665,7 @@ typedef struct _circdata {
 
 /* --------------------------  meshescollection ------------------------------------- */
 
-typedef struct {
+typedef struct _meshescollection {
   meshdata *meshinfo;
   int nmeshes;
 } meshescollection;
@@ -925,7 +908,7 @@ typedef struct _fueldata {
 
 /* --------------------------  hrr_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _hrr_collection {
   int nhrrinfo;
   int nhrrhcinfo;
   hrrdata *hrrinfo;
@@ -933,42 +916,42 @@ typedef struct {
 
 /* --------------------------  fuel_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _fuel_collection {
   int nfuelinfo;
   fueldata *fuelinfo;
 } fuel_collection;
 
 /* --------------------------  prop_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _prop_collection {
   int npropinfo;
   propdata *propinfo;
 } prop_collection;
 
 /* --------------------------  obst_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _obst_collection {
   int nobstinfo;
   xbdata *obstinfo;
 } obst_collection;
 
 /* --------------------------  texture_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _texture_collection {
   int ntextureinfo;
   texturedata *textureinfo;
 } texture_collection;
 
 /* --------------------------  terrain_texture_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _terrain_texture_collection {
   int nterrain_textures;
   texturedata *terrain_textures;
 } terrain_texture_collection;
 
 /* --------------------------  device_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _device_collection {
   int ndeviceinfo;
   int nvdeviceinfo;
   int ndeviceinfo_exp;
@@ -979,7 +962,7 @@ typedef struct {
 
 /* --------------------------  device_texture_list_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _device_texture_list_collection {
   int ndevice_texture_list;
   char **device_texture_list;
   int *device_texture_list_index;
@@ -988,7 +971,7 @@ typedef struct {
 
 /* --------------------------  slice_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _slice_collection {
   int nsliceinfo;
   slicedata *sliceinfo;
 
@@ -1013,7 +996,7 @@ typedef struct _sliceparmdata {
 
 /* --------------------------  surf_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _surf_collection {
   int nsurfinfo;
   surfdata *surfinfo;
 
@@ -1052,7 +1035,7 @@ typedef struct _csvfiledata {
 
 /* --------------------------  csv_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _csv_collection {
   int ncsvfileinfo;
   csvfiledata *csvfileinfo;
 } csv_collection;
@@ -1072,7 +1055,7 @@ typedef struct _meshplanedata {
 
 /* --------------------------  filelist_collection -------------------------- */
 
-typedef struct {
+typedef struct _filelist_collection {
   int nini_filelist;
   filelistdata *ini_filelist;
 
@@ -1257,7 +1240,7 @@ typedef struct _patchdata {
   int seq_id, autoload;
   char *file,*size_file,*bound_file;
   int have_bound_file;
-  char *comp_file, *reg_file;
+  char *reg_file;
   char *filetype_label;
   geomdata *geominfo;
   int *geom_offsets;
@@ -1266,13 +1249,10 @@ typedef struct _patchdata {
   int ntimes, ntimes_old;
   int patch_filetype, structured;
   int shortlabel_index;
-  int *cvals_offsets, *cvals_sizes;
   unsigned char *cbuffer;
-  int is_compressed;
   int cbuffer_size;
   int boundary;
   int firstshort_patch;
-  int compression_type, compression_type_temp;
   int setvalmin, setvalmax;
   float valmin_patch, valmax_patch;
   float valmin_glui,  valmax_glui;
@@ -1312,7 +1292,7 @@ typedef struct _patchdata {
  * @brief A number of standard objects to be used.
  *
  */
-typedef struct {
+typedef struct _std_objects {
   sv_object *thcp_object_backup;
   sv_object *target_object_backup;
   sv_object *heat_detector_object_backup;
@@ -1329,7 +1309,7 @@ typedef struct {
  * contains a linked list, but also an array of pointers into that linked list.
  *
  */
-typedef struct {
+typedef struct _object_collection {
   /** @brief The number object definitions in object_defs. */
   int nobject_defs;
   /** @brief An array of pointers object definitions. */
@@ -1358,7 +1338,7 @@ typedef struct _smokedata {
 
 /* --------------------------  smokestatedata ------------------------------- */
 
-typedef struct {
+typedef struct _smokestatedata {
   int loaded, index;
   unsigned char *color;
 } smokestatedata;
@@ -1366,9 +1346,10 @@ typedef struct {
 /* --------------------------  smoke3ddata ---------------------------------- */
 
 typedef struct _smoke3ddata {
+  int version;
   int seq_id, autoload;
   char *file;
-  char *comp_file, *reg_file;
+  char *reg_file;
   char *smoke_density_file;
 #ifdef pp_SMOKE3D_FORCE
   int dummy;
@@ -1384,7 +1365,6 @@ typedef struct _smoke3ddata {
   int blocknumber;
   int type;
   int is1, is2, js1, js2, ks1, ks2;
-  int compression_type, compression_type_temp;
   flowlabels label;
   char menulabel[128];
   float *times;
@@ -1431,7 +1411,7 @@ typedef struct _smoke3dtypedata {
 
 /* --------------------------  smoke3d_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _smoke3d_collection {
   int nsmoke3dinfo;
   smoke3ddata *smoke3dinfo;
   smoke3ddata **smoke3dinfo_sorted;
@@ -1442,7 +1422,7 @@ typedef struct {
 
 /* --------------------------  tour_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _tour_collection {
   /// @brief Number of tours. This is the length of the array tourinfo
   int ntourinfo;
   /// @brief An array of tours.
@@ -1500,7 +1480,7 @@ typedef struct _cadgeomdata {
  * fixed capacity.
  *
  */
-typedef struct {
+typedef struct _cadgeom_collection {
   /** @brief The capacity of the array. This cannot be changed after creation.
    */
   int capacity;
@@ -1584,7 +1564,7 @@ typedef struct _hvacvalsdata {
 
 /* --------------------------  hvacdatacollection ------------------------------------ */
 
-typedef struct {
+typedef struct _hvacdatacollection {
   hvacnodedata *hvacnodeinfo;
   int nhvacnodeinfo;
   hvacductdata *hvacductinfo;
@@ -1628,7 +1608,7 @@ typedef struct _labeldata {
 
 /* --------------------------  labels_collection ------------------------------------ */
 
-typedef struct {
+typedef struct _labels_collection {
   labeldata label_first;
   labeldata label_last;
   labeldata *label_first_ptr;
@@ -1646,7 +1626,7 @@ struct color_defaults {
 
 /* --------------------------  smv_case ------------------------------------ */
 
-typedef struct {
+typedef struct _smv_cases {
   /// @brief This is the filename passed to smokeview without the extension.
   char *fdsprefix;
   /// @brief This can be one of the two things, the &HEAD CHID={CHID} value
@@ -1741,7 +1721,6 @@ typedef struct {
   int ntotal_blockages;
   int hasSensorNorm;
   char *texturedir;
-  int smokediff;
   int have_northangle;
   int usetextures;
   /// @brief SMV file contains DEVICE_ACT entries
@@ -1786,8 +1765,6 @@ typedef struct {
   spherepoints *wui_sphereinfo;
   int solid_ht3d;
   float northangle;
-  int niso_compressed;
-  int have_compressed_files;
   int have_cface_normals;
   int cellcenter_slice_active;
   int auto_terrain;
@@ -1892,11 +1869,11 @@ typedef struct {
   float processing_time;
 } smv_case;
 
-typedef struct {
-  int smoke3d_only;
+/* --------------------------  parse_options ------------------------------------ */
+
+typedef struct _parse_options {
   int setup_only;
   int fast_startup;
-  int lookfor_compressed_files;
   int handle_slice_files;
 } parse_options;
 

@@ -118,12 +118,10 @@ void SetViewPoint(int option){
   int rotation_type_save;
   int projection_type_save;
 
-  in_external=0;
   switch(option){
   case RESTORE_EXTERIOR_VIEW_ZOOM:
     break;
   case RESTORE_EXTERIOR_VIEW:
-    in_external=1;
     rotation_type_save = camera_current->rotation_type;
     projection_type_save = camera_current->projection_type;
     CopyCamera(camera_current,camera_external);
@@ -177,11 +175,15 @@ void DisplayVersionInfo(char *progname, common_opts *opts){
   if(global_scase.fds_version!=NULL){
     PRINTF("FDS Build        : %s\n",global_scase.fds_version);
   }
+  char *smv_bindir = GetSmvRootDir();
+  if(smv_bindir){
+    PRINTF("Root directory   : %s\n", smv_bindir);
+  }
   char *smv_progname = GetBinPath();
 #ifdef _DEBUG
-  PRINTF("Smokeview        : %s(debug)\n",smv_progname);
+  PRINTF("Smokeview exe    : %s(debug)\n",smv_progname);
 #else
-  PRINTF("Smokeview        : %s\n",smv_progname);
+  PRINTF("Smokeview exe    : %s\n",smv_progname);
 #endif
   FREEMEMORY(smv_progname);
   if(verbose_output == 1){
@@ -190,19 +192,6 @@ void DisplayVersionInfo(char *progname, common_opts *opts){
 #endif
     if(global_scase.texturedir!=NULL)PRINTF("Texture directory: %s\n",global_scase.texturedir);
   }
-  char *smv_bindir = GetSmvRootDir();
-  if(smv_bindir){
-    PRINTF("Root directory   : %s\n", smv_bindir);
-  }
-  char *global_ini_path = GetSystemIniPath();
-  if(global_ini_path != NULL && FileExistsOrig(global_ini_path) == 1){
-    PRINTF("Global ini       : %s\n", global_ini_path);
-  }
-  else{
-    PRINTF("Global ini       : not found\n");
-  }
-  FREEMEMORY(global_ini_path);
-
   char fullini_filename[256];
   strcpy(fullini_filename, "");
   char *smokeview_scratchdir = GetUserConfigDir();
@@ -228,6 +217,7 @@ void DisplayVersionInfo(char *progname, common_opts *opts){
   }
   FREEMEMORY(caseini_filename);
   FREEMEMORY(smokeview_scratchdir);
+
   if(smv_filename != NULL || opts->show_version == 0){
     if(strlen(fullini_filename) > 0){
       PRINTF("Casename ini     : %s\n", fullini_filename);
