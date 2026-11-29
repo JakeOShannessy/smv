@@ -1009,94 +1009,16 @@ void UpdateRGBColors(int colorbar_index){
   void SetScalebarPowerLaw(scalebar * sbar, float shift);
   scalebar *sbar = GetGlobalScalebar();
   SetScalebarPowerLaw(sbar, colorbar_shift);
-  if(colorbars.colorbarinfo != NULL) {
-    if(sbar == NULL) return;
-    // Get the colorbar from the scalebar
-    colorbardata *cbi = sbar->colorbar;
-
-    unsigned char *alpha_rgb;
-
-    alpha_rgb = colorbars.colorbarinfo[colorbartype].colorbar_alpha;
-    for(n=0; n<nrgb_full; n++){
-      rgb_full[n][0]=cbi->colorbar_rgb[3*n];
-      rgb_full[n][1]=cbi->colorbar_rgb[3*n+1];
-      rgb_full[n][2]=cbi->colorbar_rgb[3*n+2];
-      if(alpha_rgb[n]==0){
-        rgb_full[n][3]=0.0;
-      }
-      else{
-        rgb_full[n][3]=transparent_level_local;
-      }
-    }
-    UpdateSmokeColormap();
-  }
-  else{
-    for(n=0; n<nrgb_full; n++){
-      rgb_full[n][0]=(float)n/(float)(nrgb_full);
-      rgb_full[n][1]=(float)n/(float)(nrgb_full);
-      rgb_full[n][2]=(float)n/(float)(nrgb_full);
-      rgb_full[n][3]=transparent_level_local;
-    }
-  }
-  if(contour_type==LINE_CONTOURS){
-    for(n=0; n<nrgb_full; n++){
-      rgb_full2[n][3]=rgb_full[n][3];
-      rgb_full[n][3]=0;
-    }
-
-    int width;
-    width = ( int )(256.0 / 10.0 );
-    for(n=0; n<11; n++){
-      int cbmin, cbmax, j;
-
-      cbmin = CLAMP(n * width, 0, 255);
-      cbmax = CLAMP(cbmin + colorbar_linewidth, 0, 255);
-      cbmin = CLAMP(cbmax - colorbar_linewidth, 0, 255);
-      for(j = cbmin; j <= cbmax; j++){
-        rgb_full[j][3] = rgb_full2[j][3];
-      }
-    }
-  }
-  if(contour_type==STEPPED_CONTOURS){
-    int index[11];
-
-    for(n=0; n<10; n++){
-      index[n]=n*25.4;
-    }
-    index[10]=nrgb_full;
-    for(n=0; n<10; n++){
-      int mid;
-
-      mid = (index[n]+index[n+1])/2;
-      for(i=index[n]; i<index[n+1]; i++){
-        rgb_full[i][0]=rgb_full[mid][0];
-        rgb_full[i][1]=rgb_full[mid][1];
-        rgb_full[i][2]=rgb_full[mid][2];
-        rgb_full[i][3]=rgb_full[mid][3];
-      }
-    }
-  }
-  if(colorbar_flip==1){
-    {
-      int nnn;
-
-      for(n=0; n<nrgb_full; n++){
-        rgb_full2[n][0]=rgb_full[n][0];
-        rgb_full2[n][1]=rgb_full[n][1];
-        rgb_full2[n][2]=rgb_full[n][2];
-        rgb_full2[n][3]=rgb_full[n][3];
-      }
-      for(n=0; n<nrgb_full; n++){
-        nnn=nrgb_full-1-n;
-        rgb_full[nnn][0]=rgb_full2[n][0];
-        rgb_full[nnn][1]=rgb_full2[n][1];
-        rgb_full[nnn][2]=rgb_full2[n][2];
-        rgb_full[nnn][3]=rgb_full2[n][3];
-      }
-    }
-  }
-  void SetScalebarSelect(scalebar *sbar, float fract);
-  SetScalebarSelect(GetGlobalScalebar(),((float)colorbar_index)/255.0);
+  color_options options = {0};
+  options.contour_type = contour_type;
+  options.use_transparency_data = use_transparency_data;
+  options.transparent_level = transparent_level;
+  options.colorbar_flip = colorbar_flip;
+  options.colorbar_linewidth = colorbar_linewidth;
+  // TODO: the scalebars colorbar isn't initialised here yet
+  CreateColorTable(sbar->colorbar, &options, rgb_full);
+  void SetScalebarSelect(scalebar * sbar, float fract);
+  SetScalebarSelect(sbar, ((float)colorbar_index) / 255.0);
   global_colorbar_index=colorbar_index;
   if(colorbar_index>=0){
     float highlight_black[3]={0.0,0.0,0.0},highlight_red[3]={1.0,0.0,0.0},*highlight_color;

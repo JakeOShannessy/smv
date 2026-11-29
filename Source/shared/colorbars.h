@@ -3,6 +3,7 @@
 #define COLORBARS_H_DEFINED
 
 #include "options_common.h"
+#include "datadefs.h"
 #if defined(_WIN32)
 #include <windows.h>
 #endif
@@ -155,6 +156,16 @@ typedef struct {
   int iso_colorbar_index;
 } colorbar_collection;
 
+typedef struct {
+  int contour_type;
+  // bool
+  int use_transparency_data;
+  float transparent_level;
+  // bool
+  int colorbar_flip;
+  int colorbar_linewidth;
+} color_options;
+
 /**
  * @brief Get a colorbar given a label.
  *
@@ -224,7 +235,11 @@ EXTERNCPP int MakeNonUniformScalebarTicks(scalebarticks *sbt,
                                           float *tick_values, int n_ticks,
                                           float start, float end, int ndecimals,
                                           int fixed_point);
-EXTERNCPP  scalebar_legend *NewScalebarLegend();
-EXTERNCPP  void ClearScalebarLegend(scalebar_legend *sbl);
-EXTERNCPP  void CopyScalebarLegend(scalebar_legend *dst, const scalebar_legend *src);
+EXTERNCPP scalebar_legend *NewScalebarLegend();
+EXTERNCPP void ClearScalebarLegend(scalebar_legend *sbl);
+EXTERNCPP void CopyScalebarLegend(scalebar_legend *dst,
+                                  const scalebar_legend *src);
+EXTERNCPP void CreateColorTable(const colorbardata *cbi,
+                                const color_options *options,
+                                float rgba[MAXRGB][4]);
 #endif

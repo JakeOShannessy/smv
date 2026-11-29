@@ -6,11 +6,11 @@
 
 #include "options_common.h"
 
-#include "dmalloc.h"
+#include "colorbar_defs.h"
 #include "colorbars.h"
 #include "datadefs.h"
+#include "dmalloc.h"
 #include "shared_structures.h"
-#include "colorbar_defs.h"
 
 #include "file_util.h"
 #include "string_util.h"
@@ -29,8 +29,9 @@ float block_specular_orig[4] = {0.0, 0.0, 0.0, 1.0};
 
 /* ------------------ GetColorbar ------------------------ */
 
-colorbardata *GetColorbar(colorbar_collection *colorbars, const char *menu_label){
-  for(int i = 0; i < colorbars->ncolorbars; i++){
+colorbardata *GetColorbar(colorbar_collection *colorbars,
+                          const char *menu_label) {
+  for(int i = 0; i < colorbars->ncolorbars; i++) {
     colorbardata *cb = colorbars->colorbarinfo + i;
     if(strcmp(cb->menu_label, menu_label) == 0) return cb;
   }
@@ -39,11 +40,11 @@ colorbardata *GetColorbar(colorbar_collection *colorbars, const char *menu_label
 
 /* ------------------ AdjustColorBar ------------------------ */
 
-void AdjustColorBar(colorbardata *cbi){
+void AdjustColorBar(colorbardata *cbi) {
   int i;
 
   cbi->node_dist[0] = 0.0;
-  for(i = 1; i < cbi->nnodes; i++){
+  for(i = 1; i < cbi->nnodes; i++) {
     unsigned char *rgb1_local, *rgb2_local;
     float lab1[3], lab2[3], dist;
 
@@ -63,8 +64,8 @@ void AdjustColorBar(colorbardata *cbi){
   total_dist = cbi->node_dist[cbi->nnodes - 1];
   nnodes = cbi->node_index[cbi->nnodes - 1];
 
-  if(total_dist > 0.0){
-    for(i = 1; i < cbi->nnodes - 1; i++){
+  if(total_dist > 0.0) {
+    for(i = 1; i < cbi->nnodes - 1; i++) {
       int inode;
 
       inode = nnodes * (cbi->node_dist[i] / total_dist);
@@ -76,10 +77,10 @@ void AdjustColorBar(colorbardata *cbi){
 
 /* ------------------ IsColorbarSplit ------------------------ */
 
-int IsColorbarSplit(colorbardata *cbi){
+int IsColorbarSplit(colorbardata *cbi) {
   int i;
 
-  for(i = 0; i < cbi->nnodes - 1; i++){
+  for(i = 0; i < cbi->nnodes - 1; i++) {
     if(cbi->node_index[i] + 1 == cbi->node_index[i + 1]) return 1;
     if(cbi->node_index[i] == cbi->node_index[i + 1]) return 1;
   }
@@ -88,33 +89,33 @@ int IsColorbarSplit(colorbardata *cbi){
 
 /* ------------------ AdjustColorBarLab ------------------------ */
 
-void AdjustColorBarLab(colorbardata *cbi){
+void AdjustColorBarLab(colorbardata *cbi) {
   if(cbi->can_adjust == 0 || IsColorbarSplit(cbi) == 1) return;
   AdjustColorBar(cbi);
 }
 
 /* ------------------ FRgb2Lab ------------------------ */
 
-void FRgb2Lab(float *rgb_arg, float *lab){
+void FRgb2Lab(float *rgb_arg, float *lab) {
 
   // Convert RGB values to XYZ
   float var_R = rgb_arg[0] / 255.0f;
   float var_G = rgb_arg[1] / 255.0f;
   float var_B = rgb_arg[2] / 255.0f;
 
-  if(var_R > 0.04045f){
+  if(var_R > 0.04045f) {
     var_R = pow((var_R + 0.055f) / 1.055f, 2.4f);
   }
   else {
     var_R /= 12.92f;
   }
-  if(var_G > 0.04045f){
+  if(var_G > 0.04045f) {
     var_G = pow((var_G + 0.055f) / 1.055f, 2.4f);
   }
   else {
     var_G /= 12.92f;
   }
-  if(var_B > 0.04045f){
+  if(var_B > 0.04045f) {
     var_B = pow((var_B + 0.055f) / 1.055f, 2.4f);
   }
   else {
@@ -134,19 +135,19 @@ void FRgb2Lab(float *rgb_arg, float *lab){
   float var_Y = Y / 100.0f;
   float var_Z = Z / 108.883f;
 
-  if(var_X > 0.008856f){
+  if(var_X > 0.008856f) {
     var_X = pow(var_X, 1.0f / 3.0f);
   }
   else {
     var_X = (7.787f * var_X) + (16.0f / 116.0f);
   }
-  if(var_Y > 0.008856f){
+  if(var_Y > 0.008856f) {
     var_Y = pow(var_Y, 1.0f / 3.0f);
   }
   else {
     var_Y = (7.787f * var_Y) + (16.0f / 116.0f);
   }
-  if(var_Z > 0.008856f){
+  if(var_Z > 0.008856f) {
     var_Z = pow(var_Z, 1.0f / 3.0f);
   }
   else {
@@ -160,7 +161,7 @@ void FRgb2Lab(float *rgb_arg, float *lab){
 
 /* ------------------ Rgb2Dist ------------------------ */
 
-void Rgb2Dist(colorbardata *cbi){
+void Rgb2Dist(colorbardata *cbi) {
   int i;
 
   float total_dist, *colorbar_dist;
@@ -170,7 +171,7 @@ void Rgb2Dist(colorbardata *cbi){
   dist_ind = cbi->dist_ind;
 
   colorbar_dist[0] = 0.0;
-  for(i = 1; i < 256; i++){
+  for(i = 1; i < 256; i++) {
     float dist_lab, lab2[3], *rgb1f, *rgb2f, lab1[3];
     float dx, dy, dz;
 
@@ -185,17 +186,17 @@ void Rgb2Dist(colorbardata *cbi){
 
   dist_ind[0] = 1;
   dist_ind[255] = 1;
-  for(i = 1; i < 255; i++){
+  for(i = 1; i < 255; i++) {
     dist_ind[i] = 0;
   }
   jstart = 0;
-  for(i = 1; i < 16; i++){
+  for(i = 1; i < 16; i++) {
     float val;
     int j;
 
     val = (float)i * total_dist / 16.0;
-    for(j = jstart; j < 255; j++){
-      if(colorbar_dist[j] <= val && val <= colorbar_dist[j + 1]){
+    for(j = jstart; j < 255; j++) {
+      if(colorbar_dist[j] <= val && val <= colorbar_dist[j + 1]) {
         dist_ind[j] = 1;
         jstart = j;
         break;
@@ -206,7 +207,7 @@ void Rgb2Dist(colorbardata *cbi){
 
 /* ------------------ Lab2Rgb ------------------------ */
 
-void Lab2Rgb(unsigned char *rgb_arg, float *frgb_arg, float *lab){
+void Lab2Rgb(unsigned char *rgb_arg, float *frgb_arg, float *lab) {
   float L, a, b;
 
   L = lab[0];
@@ -218,19 +219,19 @@ void Lab2Rgb(unsigned char *rgb_arg, float *frgb_arg, float *lab){
   float var_X = a / 500.0f + var_Y;
   float var_Z = var_Y - b / 200.0f;
 
-  if(pow(var_Y, 3.0f) > 0.008856f){
+  if(pow(var_Y, 3.0f) > 0.008856f) {
     var_Y = pow(var_Y, 3.0f);
   }
   else {
     var_Y = (var_Y - 16.0f / 116.0f) / 7.787f;
   }
-  if(pow(var_X, 3.0f) > 0.008856f){
+  if(pow(var_X, 3.0f) > 0.008856f) {
     var_X = pow(var_X, 3.0f);
   }
   else {
     var_X = (var_X - 16.0f / 116.0f) / 7.787f;
   }
-  if(pow(var_Z, 3.0f) > 0.008856f){
+  if(pow(var_Z, 3.0f) > 0.008856f) {
     var_Z = pow(var_Z, 3.0f);
   }
   else {
@@ -246,19 +247,19 @@ void Lab2Rgb(unsigned char *rgb_arg, float *frgb_arg, float *lab){
   float var_G = -X * 0.9689f + Y * 1.8758f + Z * 0.0415f;
   float var_B = X * 0.0557f - Y * 0.2040f + Z * 1.0570f;
 
-  if(var_R > 0.0031308f){
+  if(var_R > 0.0031308f) {
     var_R = 1.055f * pow(var_R, 1.0f / 2.4f) - 0.055f;
   }
   else {
     var_R *= 12.92f;
   }
-  if(var_G > 0.0031308f){
+  if(var_G > 0.0031308f) {
     var_G = 1.055f * pow(var_G, 1.0f / 2.4f) - 0.055f;
   }
   else {
     var_G *= 12.92f;
   }
-  if(var_B > 0.0031308f){
+  if(var_B > 0.0031308f) {
     var_B = 1.055f * pow(var_B, 1.0f / 2.4f) - 0.055f;
   }
   else {
@@ -275,7 +276,7 @@ void Lab2Rgb(unsigned char *rgb_arg, float *frgb_arg, float *lab){
 
 /* ------------------ Rgb2Lab ------------------------ */
 
-void Rgb2Lab(unsigned char *rgb_arg, float *lab){
+void Rgb2Lab(unsigned char *rgb_arg, float *lab) {
   float frgb_arg[3];
 
   frgb_arg[0] = (float)rgb_arg[0];
@@ -286,7 +287,7 @@ void Rgb2Lab(unsigned char *rgb_arg, float *lab){
 
 /* ------------------ Rgbf2Lab ------------------------ */
 
-void Rgbf2Lab(float *rgbf_arg, float *lab){
+void Rgbf2Lab(float *rgbf_arg, float *lab) {
   float frgb_arg[3];
 
   frgb_arg[0] = rgbf_arg[0] * 255.0;
@@ -297,7 +298,7 @@ void Rgbf2Lab(float *rgbf_arg, float *lab){
 
 /* ------------------ Lab2XYZ ------------------------ */
 
-void Lab2XYZ(float *xyz, float *lab){
+void Lab2XYZ(float *xyz, float *lab) {
   xyz[0] = lab[0] / 100.0;
   xyz[1] = (lab[1] + 87.9) / 183.28;
   xyz[2] = (lab[2] + 126.39) / 211.11;
@@ -308,7 +309,7 @@ void Lab2XYZ(float *xyz, float *lab){
 
 /* ------------------ CheckLab ------------------------ */
 
-void CheckLab(void){
+void CheckLab(void) {
   int i, diff;
   int hist[256];
   float sum = 0.0;
@@ -316,7 +317,7 @@ void CheckLab(void){
   float *lab_check_xyz;
   unsigned char *labrgb, *lab_check_rgb255;
 
-  for(i = 0; i < 256; i++){
+  for(i = 0; i < 256; i++) {
     hist[i] = 0;
   }
 
@@ -324,14 +325,14 @@ void CheckLab(void){
   NewMemory((void **)&lab_check_rgb255, 3 * 17 * 17 * 17);
   labxyz = lab_check_xyz;
   labrgb = lab_check_rgb255;
-  for(i = 0; i < 256; i++){
+  for(i = 0; i < 256; i++) {
     int j;
 
     printf("i=%i\n", i);
-    for(j = 0; j < 256; j++){
+    for(j = 0; j < 256; j++) {
       int k;
 
-      for(k = 0; k < 256; k++){
+      for(k = 0; k < 256; k++) {
         unsigned char rgbval[3], rgbnew[3];
         float lab[3], lab2[3], dist2, frgb[3];
 
@@ -352,13 +353,13 @@ void CheckLab(void){
       }
     }
   }
-  for(i = 0; i <= 256; i += 16){
+  for(i = 0; i <= 256; i += 16) {
     int j;
 
-    for(j = 0; j <= 256; j += 16){
+    for(j = 0; j <= 256; j += 16) {
       int k;
 
-      for(k = 0; k <= 256; k += 16){
+      for(k = 0; k <= 256; k += 16) {
         unsigned char rgbval[3];
         float lab[3];
 
@@ -373,7 +374,7 @@ void CheckLab(void){
       }
     }
   }
-  for(i = 0; i < 256; i++){
+  for(i = 0; i < 256; i++) {
     printf("%i ", hist[i]);
   }
   printf("\n");
@@ -384,16 +385,16 @@ void CheckLab(void){
 
 /* ------------------ GetColorDist ------------------------ */
 
-void GetColorDist(colorbardata *cbi, int option, float *min, float *max){
+void GetColorDist(colorbardata *cbi, int option, float *min, float *max) {
   int i;
 
-  for(i = 1; i < 255; i++){
+  for(i = 1; i < 255; i++) {
     cbi->colorbar_dist_delta[i - 1] =
         cbi->colorbar_dist[i] - cbi->colorbar_dist[i - 1];
   }
   *min = cbi->colorbar_dist_delta[0];
   *max = *min;
-  for(i = 1; i < 255 - 1; i++){
+  for(i = 1; i < 255 - 1; i++) {
     *min = MIN(*min, cbi->colorbar_dist_delta[i]);
     *max = MAX(*max, cbi->colorbar_dist_delta[i]);
   }
@@ -401,9 +402,9 @@ void GetColorDist(colorbardata *cbi, int option, float *min, float *max){
 
 /* ------------------ SetAlpha ------------------------ */
 
-unsigned char SetAlpha(unsigned char *node_rgb){
+unsigned char SetAlpha(unsigned char *node_rgb) {
   if((node_rgb[0] == 0 && node_rgb[1] == 1 && node_rgb[2] == 2) ||
-      (node_rgb[0] == 253 && node_rgb[1] == 254 && node_rgb[2] == 255)){
+     (node_rgb[0] == 253 && node_rgb[1] == 254 && node_rgb[2] == 255)) {
     return 0;
   }
   return 255;
@@ -413,7 +414,7 @@ unsigned char SetAlpha(unsigned char *node_rgb){
 
 void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
                    unsigned char rgb_below_min[3], int show_extreme_maxdata,
-                   unsigned char rgb_above_max[3]){
+                   unsigned char rgb_above_max[3]) {
   int i;
   float *colorbar_rgb;
   unsigned char *node_rgb;
@@ -430,13 +431,13 @@ void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
 
   AdjustColorBarLab(cbi);
 
-  for(i = 0; i < cbi->node_index[0]; i++){
+  for(i = 0; i < cbi->node_index[0]; i++) {
     colorbar_rgb[0 + 3 * i] = node_rgb[0] / 255.0;
     colorbar_rgb[1 + 3 * i] = node_rgb[1] / 255.0;
     colorbar_rgb[2 + 3 * i] = node_rgb[2] / 255.0;
     colorbar_alpha[i] = SetAlpha(node_rgb);
   }
-  for(i = 0; i < cbi->nnodes - 1; i++){
+  for(i = 0; i < cbi->nnodes - 1; i++) {
     int i1, i2, j;
     float lab1[3], lab2[3];
 
@@ -446,7 +447,7 @@ void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
     node_rgb = cbi->node_rgb + 3 * i;
     Rgb2Lab(node_rgb, lab1);
     Rgb2Lab(node_rgb + 3, lab2);
-    for(j = i1; j < i2; j++){
+    for(j = i1; j < i2; j++) {
       float factor;
 
       factor = (float)(j - i1) / (float)(i2 - i1);
@@ -456,7 +457,7 @@ void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
       labj[0] = MIX(factor, lab2[0], lab1[0]);
       labj[1] = MIX(factor, lab2[1], lab1[1]);
       labj[2] = MIX(factor, lab2[2], lab1[2]);
-      if(interp == INTERP_LAB){
+      if(interp == INTERP_LAB) {
         unsigned char rgb_val[3];
         float frgb[3];
 
@@ -474,18 +475,18 @@ void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
     }
   }
   node_rgb = cbi->node_rgb + 3 * (cbi->nnodes - 1);
-  for(i = cbi->node_index[cbi->nnodes - 1]; i < 256; i++){
+  for(i = cbi->node_index[cbi->nnodes - 1]; i < 256; i++) {
     colorbar_rgb[0 + 3 * i] = node_rgb[0] / 255.0;
     colorbar_rgb[1 + 3 * i] = node_rgb[1] / 255.0;
     colorbar_rgb[2 + 3 * i] = node_rgb[2] / 255.0;
     colorbar_alpha[i] = SetAlpha(node_rgb);
   }
-  if(show_extreme_mindata == 1){
+  if(show_extreme_mindata == 1) {
     colorbar_rgb[0] = rgb_below_min[0];
     colorbar_rgb[1] = rgb_below_min[1];
     colorbar_rgb[2] = rgb_below_min[2];
   }
-  if(show_extreme_maxdata == 1){
+  if(show_extreme_maxdata == 1) {
     colorbar_rgb[0 + 3 * 255] = rgb_above_max[0];
     colorbar_rgb[1 + 3 * 255] = rgb_above_max[1];
     colorbar_rgb[2 + 3 * 255] = rgb_above_max[2];
@@ -497,7 +498,7 @@ void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
 /* ------------------ ReadCSVColorbar ------------------------ */
 
 int ReadCSVColorbar(colorbardata *colorbar, const char *filepath,
-                     const char *colorbar_type, int type){
+                    const char *colorbar_type, int type) {
   int n = 0;
   char buffer[255];
   int have_name = 0;
@@ -505,7 +506,7 @@ int ReadCSVColorbar(colorbardata *colorbar, const char *filepath,
   // Open the file
   FILE *stream = FOPEN(filepath, "r");
   if(stream == NULL) return 1;
-  if(fgets(buffer, 255, stream) == NULL){
+  if(fgets(buffer, 255, stream) == NULL) {
     fclose(stream);
     return 1;
   }
@@ -519,22 +520,22 @@ int ReadCSVColorbar(colorbardata *colorbar, const char *filepath,
   // If the first field of the first line is alphanumeric, there's a name and
   // the value of the second field should be used as a name.
   char *field1 = strtok(buffer, ",");
-  if(field1 != NULL && isalpha(field1[0]) != 0){
+  if(field1 != NULL && isalpha(field1[0]) != 0) {
     have_name = 1;
     char *field2 = strtok(NULL, ",");
-    if(field2 != NULL){
+    if(field2 != NULL) {
       strcpy(colorbar->menu_label, field2);
       TrimBack(colorbar->menu_label);
     }
   }
   rewind(stream);
-  if(have_name == 1){
+  if(have_name == 1) {
     fgets(buffer, 255, stream);
     TrimBack(buffer);
   }
   // Count the lines in the file TODO: rather than read the file twice (to count
   // lines), just reallocate memory when needed.
-  for(;;){
+  for(;;) {
     if(fgets(buffer, 255, stream) == NULL) break;
     n++;
   }
@@ -545,11 +546,11 @@ int ReadCSVColorbar(colorbardata *colorbar, const char *filepath,
   NewMemory((void **)&rgbs, 3 * n * sizeof(int));
   rgbscopy = rgbs;
 
-  if(have_name == 1){
+  if(have_name == 1) {
     fgets(buffer, 255, stream);
     TrimBack(buffer);
   }
-  for(int i = 0; i < n; i++){
+  for(int i = 0; i < n; i++) {
     char *crgb;
 
     if(fgets(buffer, 255, stream) == NULL) break;
@@ -575,7 +576,7 @@ int ReadCSVColorbar(colorbardata *colorbar, const char *filepath,
 
 /* ------------------ CreateColorbar ------------------------ */
 
-colorbardata *CreateColorbar(void){
+colorbardata *CreateColorbar(void) {
   colorbardata *colorbar;
   NewMemory((void **)&colorbar, sizeof(colorbardata));
   return colorbar;
@@ -583,13 +584,12 @@ colorbardata *CreateColorbar(void){
 
 /* ------------------ FreeColorbar ------------------------ */
 
-void FreeColorbar(colorbardata *colorbar){
-  FreeMemory(colorbar);
-}
+void FreeColorbar(colorbardata *colorbar) { FreeMemory(colorbar); }
 
 /* ------------------ CreateColorbarFromCsv ------------------------ */
 
-colorbardata *CreateColorbarFromCsv(const char *filepath, char *colorbar_type, int type){
+colorbardata *CreateColorbarFromCsv(const char *filepath, char *colorbar_type,
+                                    int type) {
   colorbardata *colorbar = CreateColorbar();
   ReadCSVColorbar(colorbar, filepath, colorbar_type, type);
   return colorbar;
@@ -597,13 +597,13 @@ colorbardata *CreateColorbarFromCsv(const char *filepath, char *colorbar_type, i
 
 /* ------------------ NextColorbar ------------------------ */
 
-colorbardata *NextColorbar(colorbar_collection *colorbars){
-  if(colorbars->colorbarinfo == NULL){
+colorbardata *NextColorbar(colorbar_collection *colorbars) {
+  if(colorbars->colorbarinfo == NULL) {
     size_t new_capacity = 1;
     NEWMEMORY(colorbars->colorbarinfo, new_capacity * sizeof(colorbardata));
     colorbars->capacity = new_capacity;
   }
-  else if(colorbars->ncolorbars >= colorbars->capacity){
+  else if(colorbars->ncolorbars >= colorbars->capacity) {
     size_t new_capacity = MAX(colorbars->capacity * 2, 1);
     CheckMemory;
     RESIZEMEMORY(colorbars->colorbarinfo, new_capacity * sizeof(colorbardata));
@@ -621,7 +621,7 @@ colorbardata *NextColorbar(colorbar_collection *colorbars){
  * @return A pointer to the new colorbar. This pointer remains valid until
  * NewColorbar is called again.
  */
-colorbardata *NewColorbar(colorbar_collection *colorbars){
+colorbardata *NewColorbar(colorbar_collection *colorbars) {
   colorbardata *cb = NextColorbar(colorbars);
   memset(cb, 0, sizeof(colorbardata));
   colorbars->ncolorbars++;
@@ -638,12 +638,12 @@ colorbardata *NewColorbar(colorbar_collection *colorbars){
  * @return Path to directory (allocated via NEWMEMORY) or NULL if subdir is NULL
  * or if GetSmvRootDir returns NULL.
  */
-char *GetColorbarsSubDir(const char *subdir){
+char *GetColorbarsSubDir(const char *subdir) {
   char *return_path = NULL;
   char *smv_bindir = GetSmvRootDir();
   if(smv_bindir == NULL || subdir == NULL) return return_path;
   char *colorbar_dir = CombinePaths(smv_bindir, "colorbars");
-  if(strlen(subdir) > 0){
+  if(strlen(subdir) > 0) {
     return_path = CombinePaths(colorbar_dir, subdir);
     FREEMEMORY(colorbar_dir);
   }
@@ -657,11 +657,11 @@ char *GetColorbarsSubDir(const char *subdir){
 /* ------------------ ReadColorbarDir ------------------------ */
 
 void ReadColorbarDir(colorbar_collection *colorbars, const char *dir_path,
-                     const char *label, int type){
+                     const char *label, int type) {
   filelistdata *filelist = NULL;
   int n_files = GetFileListSize(dir_path, "*.csv", FILE_MODE);
   MakeFileList(dir_path, "*.csv", n_files, NO, &filelist, FILE_MODE);
-  for(int i = 0; i < n_files; i++){
+  for(int i = 0; i < n_files; i++) {
     if(filelist[i].file == NULL || strlen(filelist[i].file) == 0) return;
     if(dir_path == NULL || strlen(dir_path) == 0) return;
     char *filepath = CombinePaths(dir_path, filelist[i].file);
@@ -675,7 +675,8 @@ void ReadColorbarDir(colorbar_collection *colorbars, const char *dir_path,
 
 /* ------------------ ReadColorbarSubDir ------------------------ */
 
-void ReadColorbarSubDir(colorbar_collection *colorbars, const char *subdir, int type){
+void ReadColorbarSubDir(colorbar_collection *colorbars, const char *subdir,
+                        int type) {
   char *dir_path = GetColorbarsSubDir(subdir);
   ReadColorbarDir(colorbars, dir_path, subdir, type);
   FREEMEMORY(dir_path);
@@ -684,11 +685,11 @@ void ReadColorbarSubDir(colorbar_collection *colorbars, const char *subdir, int 
 /* ------------------ InitDefaultColorbars ------------------------ */
 
 void InitDefaultColorbars(colorbar_collection *colorbars,
-                                    int show_extreme_mindata,
-                                    unsigned char rgb_below_min[3],
-                                    int show_extreme_maxdata,
-                                    unsigned char rgb_above_max[3],
-                                    colorbardata **colorbarcopyinfoptr){
+                          int show_extreme_mindata,
+                          unsigned char rgb_below_min[3],
+                          int show_extreme_maxdata,
+                          unsigned char rgb_above_max[3],
+                          colorbardata **colorbarcopyinfoptr) {
 
   // Add colorbars as defined in the code.
   CreateColorbarRainbow(NewColorbar(colorbars));
@@ -725,7 +726,7 @@ void InitDefaultColorbars(colorbar_collection *colorbars,
 
   colorbars->ndefaultcolorbars = colorbars->ncolorbars;
 
-  for(int i = 0; i < colorbars->ncolorbars; i++){
+  for(int i = 0; i < colorbars->ncolorbars; i++) {
     colorbardata *cbi = colorbars->colorbarinfo + i;
     cbi->can_adjust = 1;
     cbi->adjusted = 0;
@@ -733,10 +734,10 @@ void InitDefaultColorbars(colorbar_collection *colorbars,
 
   // construct colormaps from color node info
 
-  for(int i = 0; i < colorbars->ndefaultcolorbars; i++){
+  for(int i = 0; i < colorbars->ndefaultcolorbars; i++) {
     colorbardata *cbi = colorbars->colorbarinfo + i;
 
-    if(cbi->can_adjust == 1){
+    if(cbi->can_adjust == 1) {
       cbi->interp = INTERP_LAB;
     }
     else {
@@ -748,15 +749,15 @@ void InitDefaultColorbars(colorbar_collection *colorbars,
            3 * cbi->nnodes * sizeof(unsigned char));
   }
 
-  for(int i = 0; i < colorbars->ncolorbars; i++){
+  for(int i = 0; i < colorbars->ncolorbars; i++) {
     colorbardata *cbi = colorbars->colorbarinfo + i;
     cbi->interp = INTERP_LAB;
-    if(cbi->can_adjust == 1){
+    if(cbi->can_adjust == 1) {
       AdjustColorBar(cbi);
     }
   }
   colorbardata *colorbarcopy;
-  if(*colorbarcopyinfoptr != NULL){
+  if(*colorbarcopyinfoptr != NULL) {
     FREEMEMORY(*colorbarcopyinfoptr);
   }
   NEWMEMORY(colorbarcopy, colorbars->ncolorbars * sizeof(colorbardata));
@@ -767,39 +768,40 @@ void InitDefaultColorbars(colorbar_collection *colorbars,
 
 /* ------------------ GetColorPtr ------------------------ */
 
-float *GetColorPtr(smv_case *scase, float *color){
-  colordata *colorptr,*oldlastcolor,*lastcolor;
+float *GetColorPtr(smv_case *scase, float *color) {
+  colordata *colorptr, *oldlastcolor, *lastcolor;
 
-  if(scase->firstcolor==NULL){
-    NewMemory((void *)&scase->firstcolor,sizeof(colordata));
-    memcpy(scase->firstcolor->color,      color, 4*sizeof(float));
-    memcpy(scase->firstcolor->full_color, color, 4*sizeof(float));
+  if(scase->firstcolor == NULL) {
+    NewMemory((void *)&scase->firstcolor, sizeof(colordata));
+    memcpy(scase->firstcolor->color, color, 4 * sizeof(float));
+    memcpy(scase->firstcolor->full_color, color, 4 * sizeof(float));
     scase->firstcolor->bw_color[0] = TOBW(color);
     scase->firstcolor->bw_color[1] = scase->firstcolor->bw_color[0];
     scase->firstcolor->bw_color[2] = scase->firstcolor->bw_color[0];
     scase->firstcolor->bw_color[3] = color[3];
-    scase->firstcolor->nextcolor=NULL;
+    scase->firstcolor->nextcolor = NULL;
     return scase->firstcolor->color;
   }
   oldlastcolor = scase->firstcolor;
-  for(colorptr = scase->firstcolor; colorptr!=NULL; colorptr = colorptr->nextcolor){
-    oldlastcolor=colorptr;
-    if(ABS(colorptr->color[0]-color[0])>0.0001)continue;
-    if(ABS(colorptr->color[1]-color[1])>0.0001)continue;
-    if(ABS(colorptr->color[2]-color[2])>0.0001)continue;
-    if(ABS(colorptr->color[3]-color[3])>0.0001)continue;
+  for(colorptr = scase->firstcolor; colorptr != NULL;
+      colorptr = colorptr->nextcolor) {
+    oldlastcolor = colorptr;
+    if(ABS(colorptr->color[0] - color[0]) > 0.0001) continue;
+    if(ABS(colorptr->color[1] - color[1]) > 0.0001) continue;
+    if(ABS(colorptr->color[2] - color[2]) > 0.0001) continue;
+    if(ABS(colorptr->color[3] - color[3]) > 0.0001) continue;
     return colorptr->color;
   }
-  lastcolor=NULL;
-  NewMemory((void *)&lastcolor,sizeof(colordata));
-  oldlastcolor->nextcolor=lastcolor;
-  memcpy(lastcolor->color,      color, 4*sizeof(float));
-  memcpy(lastcolor->full_color, color, 4*sizeof(float));
+  lastcolor = NULL;
+  NewMemory((void *)&lastcolor, sizeof(colordata));
+  oldlastcolor->nextcolor = lastcolor;
+  memcpy(lastcolor->color, color, 4 * sizeof(float));
+  memcpy(lastcolor->full_color, color, 4 * sizeof(float));
   lastcolor->bw_color[0] = TOBW(color);
   lastcolor->bw_color[1] = lastcolor->bw_color[0];
   lastcolor->bw_color[2] = lastcolor->bw_color[0];
   lastcolor->bw_color[3] = color[3];
-  lastcolor->nextcolor=NULL;
+  lastcolor->nextcolor = NULL;
   return lastcolor->color;
 }
 
@@ -817,7 +819,8 @@ float *GetColorPtr(smv_case *scase, float *color){
  * requested is invalid.
  */
 int MakeUniformScalebarTicks(scalebarticks *sbt, float start, float end,
-                             int n_ticks, int ndecimals, int fixed_point, float colorbar_shift_value) {
+                             int n_ticks, int ndecimals, int fixed_point,
+                             float colorbar_shift_value) {
   float range = end - start;
   if(n_ticks < 2) return 1;
   NEWMEMORY(sbt->ticks, n_ticks * sizeof(float));
@@ -825,13 +828,15 @@ int MakeUniformScalebarTicks(scalebarticks *sbt, float start, float end,
   sbt->n_ticks = n_ticks;
   for(int n = 0; n < n_ticks; n++) {
     // The fractional position along the length of the scale bar
-    float position = (float)n/(float)(n_ticks-1);
+    float position = (float)n / (float)(n_ticks - 1);
     // Those positions converted to the phyiscal values (accounting for any
     // power-law transformation) TODO: check for other scaling laws
-    float physical_value = start + range * pow(position, 1.0 / colorbar_shift_value);
+    float physical_value =
+        start + range * pow(position, 1.0 / colorbar_shift_value);
     // Set the value in the value array
     sbt->ticks[n] = physical_value;
-    // TODO: we assume a buffer length of 11 here, that's not founded on anything in particular.
+    // TODO: we assume a buffer length of 11 here, that's not founded on
+    // anything in particular.
     NEWMEMORY(sbt->tick_labels[n], 11 * sizeof(char));
     // Render the value to a string in the string array
     Float2String(sbt->tick_labels[n], physical_value, ndecimals, fixed_point);
@@ -931,7 +936,7 @@ scalebar_legend *NewScalebarLegend() {
 }
 
 void ClearScalebarLegend(scalebar_legend *sbl) {
-  if (sbl != NULL) {
+  if(sbl != NULL) {
     FreeScalebarTicks(&sbl->ticks);
   }
 }
@@ -947,5 +952,93 @@ void CopyScalebarLegend(scalebar_legend *dst, const scalebar_legend *src) {
               strlen(src->ticks.tick_labels[i]) * sizeof(char) + 1);
     memcpy(dst->ticks.tick_labels[i], src->ticks.tick_labels[i],
            strlen(src->ticks.tick_labels[i]) * sizeof(char) + 1);
+  }
+}
+
+void CreateColorTable(const colorbardata *cbi, const color_options *options,
+                      float rgba[MAXRGB][4]) {
+  float rgb_full_temp_local[MAXRGB][4];
+  float transparent_level_local =
+      options->use_transparency_data ? options->transparent_level : 1.0;
+
+  if(cbi != NULL) {
+    const unsigned char *alpha_rgb = cbi->colorbar_alpha;
+    for(int n = 0; n < MAXRGB; n++) {
+      rgba[n][0] = cbi->colorbar_rgb[3 * n];
+      rgba[n][1] = cbi->colorbar_rgb[3 * n + 1];
+      rgba[n][2] = cbi->colorbar_rgb[3 * n + 2];
+      if(alpha_rgb[n] == 0) {
+        rgba[n][3] = 0.0;
+      }
+      else {
+        rgba[n][3] = transparent_level_local;
+      }
+    }
+    // UpdateSmokeColormap();
+  }
+  else {
+    for(int n = 0; n < MAXRGB; n++) {
+      rgba[n][0] = (float)n / (float)(MAXRGB);
+      rgba[n][1] = (float)n / (float)(MAXRGB);
+      rgba[n][2] = (float)n / (float)(MAXRGB);
+      rgba[n][3] = transparent_level_local;
+    }
+  }
+  if(options->contour_type == LINE_CONTOURS) {
+    for(int n = 0; n < MAXRGB; n++) {
+      rgb_full_temp_local[n][3] = rgba[n][3];
+      rgba[n][3] = 0;
+    }
+
+    int width;
+    width = (int)(256.0 / 10.0);
+    for(int n = 0; n < 11; n++) {
+      int cbmin, cbmax, j;
+
+      cbmin = CLAMP(n * width, 0, 255);
+      cbmax = CLAMP(cbmin + options->colorbar_linewidth, 0, 255);
+      cbmin = CLAMP(cbmax - options->colorbar_linewidth, 0, 255);
+      for(j = cbmin; j <= cbmax; j++) {
+        rgba[j][3] = rgb_full_temp_local[j][3];
+      }
+    }
+  }
+  if(options->contour_type == STEPPED_CONTOURS) {
+    int index[11];
+
+    for(int n = 0; n < 10; n++) {
+      index[n] = n * 25.4;
+    }
+    index[10] = MAXRGB;
+    for(int n = 0; n < 10; n++) {
+      int mid;
+
+      mid = (index[n] + index[n + 1]) / 2;
+      for(int i = index[n]; i < index[n + 1]; i++) {
+        rgba[i][0] = rgba[mid][0];
+        rgba[i][1] = rgba[mid][1];
+        rgba[i][2] = rgba[mid][2];
+        rgba[i][3] = rgba[mid][3];
+      }
+    }
+  }
+  if(options->colorbar_flip == 1) {
+    {
+      int nnn;
+
+      for(int n = 0; n < MAXRGB; n++) {
+        rgb_full_temp_local[n][0] = rgba[n][0];
+        rgb_full_temp_local[n][1] = rgba[n][1];
+        rgb_full_temp_local[n][2] = rgba[n][2];
+        rgb_full_temp_local[n][3] = rgba[n][3];
+      }
+      for(int n = 0; n < MAXRGB; n++) {
+        nnn = MAXRGB - 1 - n;
+        rgba[nnn][0] = rgb_full_temp_local[n][0];
+        rgba[nnn][1] = rgb_full_temp_local[n][1];
+        rgba[nnn][2] = rgb_full_temp_local[n][2];
+        rgba[nnn][3] = rgb_full_temp_local[n][3];
+      }
+    }
   }
 }

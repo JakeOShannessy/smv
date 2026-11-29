@@ -596,10 +596,6 @@ EXTERNCPP void _Sniff_Errors(const char *whereat, const char *file, int line);
 #define GLOBAL_MAX_LOADED 3
 #define CHOP_MAX          3
 
-#define SHADED_CONTOURS  0
-#define STEPPED_CONTOURS 1
-#define LINE_CONTOURS    2
-
 #define SLICE_LINE_CONTOUR  0
 #define SLICE_SOLID_CONTOUR 1
 
@@ -770,37 +766,6 @@ EXTERNCPP void _Sniff_Errors(const char *whereat, const char *file, int line);
 #define SMOKE3D_ZEROS_SOME    0
 #define SMOKE3D_ZEROS_ALL     1
 #define SMOKE3D_ZEROS_UNKNOWN 2
-
-#define MAXPOINTS          50000000
-#define INCFRAMES                20
-#define MAXFRAMES              5001
-#define MAXRGB                  256
-#define MAXSMOKERGB             256
-#define StepOn                10000
-#define RenderCancel            999
-#define RenderStart             990
-#define RenderStartHIGHRES      988
-#define RenderStartORIGRES      987
-#define RenderStartGIF          981
-#define RenderStart360          986
-#define Render360               989
-#define RENDER_CURRENT_SINGLE   998
-#define RENDER_CURRENT_MULTIPLE 978
-#define RENDER_CURRENT_360      991
-#define RenderJPEG              997
-#define RenderPNG               996
-#define RenderGIF               977
-#define Render320               995
-#define Render640               994
-#define RenderWindow            993
-#define RenderCustom            992
-#define LABELLEN                 30
-#define RenderLABELframenumber  980
-#define RenderLABELtime         979
-#define RenderOverwrite         976
-#define MENU_RENDER_SETTINGS    900
-#define HTML_CURRENT_TIME         0
-#define HTML_ALL_TIMES            1
 
 #define SHOW_EXTERIOR_WALL_MENU        -1
 #define HIDE_EXTERIOR_WALL_MENU       -19
