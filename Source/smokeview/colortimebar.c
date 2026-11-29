@@ -1413,11 +1413,7 @@ void CreateTopLabels(scalebarticks *sbt, top_labels *labels) {
   }
 }
 
-scalebar_legend *NewScalebarLegend() {
-  scalebar_legend *scb;
-  NEWMEMORY(scb, sizeof(scalebar_legend));
-  return scb;
-}
+
 
 void AppendScalebarLegend(scalebar *sbar, scalebar_legend *sbl) {
   if(sbar->legends == NULL) {
@@ -1427,7 +1423,7 @@ void AppendScalebarLegend(scalebar *sbar, scalebar_legend *sbl) {
     RESIZEMEMORY(sbar->legends,
                  (sbar->n_legends + 1) * sizeof(scalebar_legend));
   }
-  memcpy(&sbar->legends[sbar->n_legends], sbl, sizeof(scalebar_legend));
+  CopyScalebarLegend(&sbar->legends[sbar->n_legends], sbl);
   sbar->n_legends++;
 }
 
@@ -1527,9 +1523,15 @@ void CreateScalebar(scalebar *sbar) {
   sbl->labels = tplbs;
   sbl->ticks = sbt;
   AppendScalebarLegend(sbar,  sbl);
+  // AppendScalebarLegend copied the data and didn't keep it, so we can free it.
+  ClearScalebarLegend(sbl);
+  FREEMEMORY(sbl);
 }
 
 void ClearScalebar( scalebar *sbar) {
+  for (int i = 0; i< sbar->n_legends ;i++) {
+    ClearScalebarLegend(&sbar->legends[i]);
+  }
   FREEMEMORY(sbar->legends);
   sbar->n_legends=0;
 }
@@ -1537,11 +1539,11 @@ void ClearScalebar( scalebar *sbar) {
 // Turns scalebar_def into scalebar
 void RenderScalebar(scalebar_def *sbar_def, scalebar *sbar) {
   ClearScalebar(sbar);
-  if(sbar_def->bndf_legend) {
-    AppendScalebarLegend(sbar, sbar_def->bndf_legend);
-  }
   if(sbar_def->slcf_legend) {
     AppendScalebarLegend(sbar, sbar_def->slcf_legend);
+  }
+  if(sbar_def->bndf_legend) {
+    AppendScalebarLegend(sbar, sbar_def->bndf_legend);
   }
   // TODO: add the other types
 }
@@ -1586,6 +1588,7 @@ void UpdateScalebarSlcf(scalebar_def *sbar) {
   scalebar_legend *sbl = NewScalebarLegend();
   sbl->labels = tplbs;
   sbl->ticks = sbt;
+  ClearScalebarLegend(sbar->slcf_legend);
   FREEMEMORY(sbar->slcf_legend);
   sbar->slcf_legend = sbl;
 }
@@ -1617,10 +1620,10 @@ void UpdateScalebarBndf(scalebar_def *sbar) {
   // MakeNonUniformScalebarTicks(&sbt, ticks, 5, 20.0, 275.0, 3, 0);
   top_labels tplbs = {0};
   CreateTopLabelsBndf(&sbt, &tplbs);
-
   scalebar_legend *sbl = NewScalebarLegend();
   sbl->labels = tplbs;
   sbl->ticks = sbt;
+  ClearScalebarLegend(sbar->bndf_legend);
   FREEMEMORY(sbar->bndf_legend);
   sbar->bndf_legend = sbl;
 }

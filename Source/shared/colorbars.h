@@ -213,4 +213,7 @@ EXTERNCPP int MakeNonUniformScalebarTicks(scalebarticks *sbt,
                                           float *tick_values, int n_ticks,
                                           float start, float end, int ndecimals,
                                           int fixed_point);
+EXTERNCPP  scalebar_legend *NewScalebarLegend();
+EXTERNCPP  void ClearScalebarLegend(scalebar_legend *sbl);
+EXTERNCPP  void CopyScalebarLegend(scalebar_legend *dst, const scalebar_legend *src);
 #endif

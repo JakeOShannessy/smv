@@ -1355,7 +1355,10 @@ void ShowHideSliceMenu(int value){
       for(i=0; i<global_scase.slicecoll.nsliceinfo; i++){
         global_scase.slicecoll.sliceinfo[i].display=showall_slices;
       }
-      if(global_scalebar_def != NULL) UpdateScalebarSlcf(global_scalebar_def);
+      if(global_scalebar_def != NULL && global_scalebar != NULL) {
+        UpdateScalebarSlcf(global_scalebar_def);
+        RenderScalebar(global_scalebar_def, global_scalebar);
+      }
       break;
     case MENU_SHOWSLICE_IN_GAS:
       GLUISliceInObstMenu2Dialog(ONLY_IN_GAS);
@@ -1714,8 +1717,10 @@ void UnitsMenu(int value){
   else if(value==MENU_UNITS_SHOWALL){
     show_all_units = 1 - show_all_units;
   }
-  UpdateScalebar(global_scalebar_def);
-  RenderScalebar(global_scalebar_def, global_scalebar);
+  if(global_scalebar_def != NULL && global_scalebar != NULL) {
+    UpdateScalebar(global_scalebar_def);
+    RenderScalebar(global_scalebar_def, global_scalebar);
+  }
   updatemenu=1;
   GLUTPOSTREDISPLAY;
 }

@@ -920,3 +920,29 @@ err:
   FREEMEMORY(tick_labels);
   return error;
 }
+
+scalebar_legend *NewScalebarLegend() {
+  scalebar_legend *scb;
+  NEWMEMORY(scb, sizeof(scalebar_legend));
+  return scb;
+}
+
+void ClearScalebarLegend(scalebar_legend *sbl) {
+  if (sbl != NULL) {
+    FreeScalebarTicks(&sbl->ticks);
+  }
+}
+
+void CopyScalebarLegend(scalebar_legend *dst, const scalebar_legend *src) {
+  memcpy(dst, src, sizeof(scalebar_legend));
+  NEWMEMORY(dst->ticks.ticks, src->ticks.n_ticks * sizeof(float));
+  memcpy(dst->ticks.ticks, src->ticks.ticks,
+         src->ticks.n_ticks * sizeof(float));
+  NEWMEMORY(dst->ticks.tick_labels, src->ticks.n_ticks * sizeof(char *));
+  for(int i = 0; i < src->ticks.n_ticks; i++) {
+    NEWMEMORY(dst->ticks.tick_labels[i],
+              strlen(src->ticks.tick_labels[i]) * sizeof(char) + 1);
+    memcpy(dst->ticks.tick_labels[i], src->ticks.tick_labels[i],
+           strlen(src->ticks.tick_labels[i]) * sizeof(char) + 1);
+  }
+}
