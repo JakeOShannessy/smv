@@ -1023,6 +1023,8 @@ void UpdateRGBColors(int colorbar_index){
   // TODO: the scalebars colorbar isn't initialised here yet
   void SetScalebarSelect(scalebar * sbar, float fract);
   SetScalebarSelect(sbar, ((float)colorbar_index) / 255.0);
+  // TODO: this next line is a bit of a hack
+  sbar->colorbar = colorbars.colorbarinfo + colorbartype;
   CreateColorTable(sbar->colorbar, &options, rgb_full);
   UpdateSmokeColormap();
   if(rgb2_ini!=NULL){
