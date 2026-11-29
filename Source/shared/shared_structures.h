@@ -1825,6 +1825,7 @@ typedef struct _smv_cases {
   surfdata sdefault, v_surfacedefault, e_surfacedefault;
   int nrgb;
   float linewidth, ventlinewidth;
+  /// @brief Color palette holding a list of colors for various purposes
   float rgb[MAXRGB][4];
   char fuel_name[256];
   float fuel_hoc_default;
