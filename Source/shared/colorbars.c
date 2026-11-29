@@ -828,6 +828,7 @@ int MakeUniformScalebarTicks(scalebarticks *sbt, float start, float end,
     float tval = start + n * dt;
     // Set the value in the value array
     sbt->ticks[n] = tval;
+    // TODO: we assume a buffer length of 11 here, that's not founded on anything in particular.
     NEWMEMORY(sbt->tick_labels[n], 11 * sizeof(char));
     // Render the value to a string in the string array
     Float2String(sbt->tick_labels[n], tval, ndecimals, fixed_point);

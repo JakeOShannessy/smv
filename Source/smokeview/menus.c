@@ -1355,7 +1355,7 @@ void ShowHideSliceMenu(int value){
       for(i=0; i<global_scase.slicecoll.nsliceinfo; i++){
         global_scase.slicecoll.sliceinfo[i].display=showall_slices;
       }
-      UpdateScalebarSlcf(global_scalebar_def);
+      if(global_scalebar_def != NULL) UpdateScalebarSlcf(global_scalebar_def);
       break;
     case MENU_SHOWSLICE_IN_GAS:
       GLUISliceInObstMenu2Dialog(ONLY_IN_GAS);

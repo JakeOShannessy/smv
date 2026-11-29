@@ -1,16 +1,10 @@
-#include "options.h"
-
-#include "getdata.h"
-
+#include "colorbars.h"
 #include "dmalloc.h"
-
-#include "string_util.h"
+#include "file_util.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "readlabel.h"
 
 int MakeUniformScalebarTicks(scalebarticks *sbt, float start, float end,
                              int n_ticks, int ndecimals, int fixed_point);
@@ -24,7 +18,8 @@ int main(int argc, char **argv) {
   SetStdOut(stdout);
   {
     scalebarticks sbt = {0};
-    assert(!MakeUniformScalebarTicks(&sbt, 5, 10, 3, 3, 0));
+    int ret = MakeUniformScalebarTicks(&sbt, 5, 10, 3, 3, 0);
+    assert(!ret);
     assert(sbt.n_ticks == 3);
     for(int i = 0; i < sbt.n_ticks; i++) {
       fprintf(stderr, "[%d]: %f: %s\n", i, sbt.ticks[i], sbt.tick_labels[i]);
@@ -34,7 +29,8 @@ int main(int argc, char **argv) {
   {
     scalebarticks sbt = {0};
     float ticks[3] = {5.0, 9.0, 10.0};
-    assert(!MakeNonUniformScalebarTicks(&sbt, ticks, 3, 5.0, 10.0, 3, 0));
+    int ret = MakeNonUniformScalebarTicks(&sbt, ticks, 3, 5.0, 10.0, 3, 0);
+    assert(!ret);
     assert(sbt.n_ticks == 3);
     for(int i = 0; i < sbt.n_ticks; i++) {
       fprintf(stderr, "[%d]: %f: %s\n", i, sbt.ticks[i], sbt.tick_labels[i]);
@@ -45,7 +41,8 @@ int main(int argc, char **argv) {
     scalebarticks sbt = {0};
     // Monotonic decreasing is ok.
     float ticks[3] = {10.0, 9.0, 5.0};
-    assert(!MakeNonUniformScalebarTicks(&sbt, ticks, 3, 10.0, 5.0, 3, 0));
+    int ret = MakeNonUniformScalebarTicks(&sbt, ticks, 3, 10.0, 5.0, 3, 0);
+    assert(!ret);
     assert(sbt.n_ticks == 3);
     for(int i = 0; i < sbt.n_ticks; i++) {
       fprintf(stderr, "[%d]: %f: %s\n", i, sbt.ticks[i], sbt.tick_labels[i]);
