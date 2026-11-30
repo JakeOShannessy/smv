@@ -759,21 +759,6 @@ void DrawColorbarReg(scalebar *sbar, quad_position pos, int horizontal,
 #define N_STEPS 11
 
   case STEPPED_CONTOURS:
-    // int index[11];
-
-    // for(int n = 0; n < 10; n++) {
-    //   index[n] = n * 25.4;
-    // }
-    // index[10] = MAXRGB;
-    // for(int n = 0; n < 10; n++) {
-    //   int mid = (index[n] + index[n + 1]) / 2;
-    //   for(int j = index[n]; j < index[n + 1]; i++) {
-    //     rgba[j][0] = rgba[mid][0];
-    //     rgba[j][1] = rgba[mid][1];
-    //     rgba[j][2] = rgba[mid][2];
-    //     rgba[j][3] = rgba[mid][3];
-    //   }
-    // }
     for(int i = 0; i < N_STEPS-1; i++) {
       if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0)
         continue;
@@ -783,10 +768,12 @@ void DrawColorbarReg(scalebar *sbar, quad_position pos, int horizontal,
       // Is the next index in the selected contour range
       int end_in_selection =
           i + 1 >= selection_start_index && i + 1 <= selection_end_index;
-      // TODO: we should switch this to linear interpolation
-      int step = (float)MAXRGB/(float)N_STEPS;
-      int current = step*i;
-      int next = step*(i+1);
+      // TODO: we should switch this to linear interpolation. The value of 25.4
+      // here is to match previous behaviour
+      float step = 25.4;
+      // int step = (float)MAXRGB/(float)N_STEPS;
+      int current = i*step;
+      int next =  (i+1)*step;
       int mid = (current+next)/2;
       const float *stepped_color = cbi->colorbar_rgb + 3 * mid;
 
