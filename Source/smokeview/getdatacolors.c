@@ -1018,8 +1018,8 @@ void UpdateRGBColors(int colorbar_index){
   options.setbw = setbw;
   options.show_extreme_mindata = show_extreme_mindata;
   options.show_extreme_maxdata = show_extreme_maxdata;
-  memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[2]));
-  memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[2]));
+  memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[3]));
+  memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[3]));
   // TODO: the scalebars colorbar isn't initialised here yet
   void SetScalebarSelect(scalebar * sbar, float fract);
   SetScalebarSelect(sbar, ((float)colorbar_index) / 255.0);

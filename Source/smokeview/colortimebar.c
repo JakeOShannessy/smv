@@ -700,8 +700,8 @@ int AddColorbar(int icolorbar){
 
 /* ------------------ DrawVerticalColorbarReg ------------------------ */
 
-void DrawColorbarReg(scalebar *sbar, quad_position pos,
-                             int horizontal, color_options *options) {
+void DrawColorbarReg(scalebar *sbar, quad_position pos, int horizontal,
+                     color_options *options) {
   // TODO: we aren't rendering stepped and lines properly
   colorbardata *cbi = sbar->colorbar;
 
@@ -735,105 +735,165 @@ void DrawColorbarReg(scalebar *sbar, quad_position pos,
   float alpha =
       options->use_transparency_data ? options->transparent_level : 1.0;
 
-  {
-    // if(contour_type == LINE_CONTOURS) {
-    //   for(int n = 0; n < MAXRGB; n++) {
-    //     rgb_full_temp_local[n][3] = rgba[n][3];
-    //     rgba[n][3] = 0;
-    //   }
-
-    //   int width;
-    //   width = (int)(256.0 / 10.0);
-    //   for(int n = 0; n < 11; n++) {
-    //     int cbmin, cbmax, j;
-
-    //     cbmin = CLAMP(n * width, 0, 255);
-    //     cbmax = CLAMP(cbmin + options->colorbar_linewidth, 0, 255);
-    //     cbmin = CLAMP(cbmax - options->colorbar_linewidth, 0, 255);
-    //     for(j = cbmin; j <= cbmax; j++) {
-    //       rgba[j][3] = rgb_full_temp_local[j][3];
-    //     }
-    //   }
-    // }
-    // if(contour_type == STEPPED_CONTOURS) {
-    //   int index[11];
-
-    //   for(int n = 0; n < 10; n++) {
-    //     index[n] = n * 25.4;
-    //   }
-    //   index[10] = MAXRGB;
-    //   for(int n = 0; n < 10; n++) {
-    //     int mid;
-
-    //     mid = (index[n] + index[n + 1]) / 2;
-    //     for(int i = index[n]; i < index[n + 1]; i++) {
-    //       rgba[i][0] = rgba[mid][0];
-    //       rgba[i][1] = rgba[mid][1];
-    //       rgba[i][2] = rgba[mid][2];
-    //       rgba[i][3] = rgba[mid][3];
-    //     }
-    //   }
-    // }
-    // if(colorbar_flip == 1) {
-    //   {
-    //     int nnn;
-
-    //     for(int n = 0; n < MAXRGB; n++) {
-    //       rgb_full_temp_local[n][0] = rgba[n][0];
-    //       rgb_full_temp_local[n][1] = rgba[n][1];
-    //       rgb_full_temp_local[n][2] = rgba[n][2];
-    //       rgb_full_temp_local[n][3] = rgba[n][3];
-    //     }
-    //     for(int n = 0; n < MAXRGB; n++) {
-    //       nnn = MAXRGB - 1 - n;
-    //       rgba[nnn][0] = rgb_full_temp_local[n][0];
-    //       rgba[nnn][1] = rgb_full_temp_local[n][1];
-    //       rgba[nnn][2] = rgb_full_temp_local[n][2];
-    //       rgba[nnn][3] = rgb_full_temp_local[n][3];
-    //     }
-    //   }
-    // }
-  }
-
   glBegin(GL_QUADS);
-  for(int i = 0; i < MAXRGB - 1; i++) {
-    if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0) continue;
-    // Is this index in the selected contour range
-    int start_in_selection =
-        i >= selection_start_index && i <= selection_end_index;
-    // Is the next index in the selected contour range
-    int end_in_selection =
-        i + 1 >= selection_start_index && i + 1 <= selection_end_index;
-    // The color at this step
-    const float *rgb_cb =
-        start_in_selection ? contour_color : cbi->colorbar_rgb + 3 * i;
-    // The color at the next step
-    const float *rgb_cb_next =
-        end_in_selection ? contour_color : cbi->colorbar_rgb + 3 * (i + 1);
+  switch(options->contour_type) {
+    // if(contour_type == LINE_CONTOURS) {
+  //   for(int n = 0; n < MAXRGB; n++) {
+  //     rgb_full_temp_local[n][3] = rgba[n][3];
+  //     rgba[n][3] = 0;
+  //   }
 
-    float start = MIX2(i, MAXRGB - 1, pos.end, pos.start);
-    float end = MIX2(i + 1, MAXRGB - 1, pos.end, pos.start);
-    if(horizontal) {
-      // Start of the colorbar
-      glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
-      glVertex2f(start, pos.left);
-      glVertex2f(start, pos.right);
-      // End of the colorbar
-      glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
-      glVertex2f(end, pos.right);
-      glVertex2f(end, pos.left);
+  //   int width;
+  //   width = (int)(256.0 / 10.0);
+  //   for(int n = 0; n < 11; n++) {
+  //     int cbmin, cbmax, j;
+
+  //     cbmin = CLAMP(n * width, 0, 255);
+  //     cbmax = CLAMP(cbmin + options->colorbar_linewidth, 0, 255);
+  //     cbmin = CLAMP(cbmax - options->colorbar_linewidth, 0, 255);
+  //     for(j = cbmin; j <= cbmax; j++) {
+  //       rgba[j][3] = rgb_full_temp_local[j][3];
+  //     }
+  //   }
+  // }
+#define N_STEPS 11
+
+  case STEPPED_CONTOURS:
+    // int index[11];
+
+    // for(int n = 0; n < 10; n++) {
+    //   index[n] = n * 25.4;
+    // }
+    // index[10] = MAXRGB;
+    // for(int n = 0; n < 10; n++) {
+    //   int mid = (index[n] + index[n + 1]) / 2;
+    //   for(int j = index[n]; j < index[n + 1]; i++) {
+    //     rgba[j][0] = rgba[mid][0];
+    //     rgba[j][1] = rgba[mid][1];
+    //     rgba[j][2] = rgba[mid][2];
+    //     rgba[j][3] = rgba[mid][3];
+    //   }
+    // }
+    for(int i = 0; i < N_STEPS-1; i++) {
+      if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0)
+        continue;
+      // Is this index in the selected contour range
+      int start_in_selection =
+          i >= selection_start_index && i <= selection_end_index;
+      // Is the next index in the selected contour range
+      int end_in_selection =
+          i + 1 >= selection_start_index && i + 1 <= selection_end_index;
+      // TODO: we should switch this to linear interpolation
+      int step = (float)MAXRGB/(float)N_STEPS;
+      int current = step*i;
+      int next = step*(i+1);
+      int mid = (current+next)/2;
+      const float *stepped_color = cbi->colorbar_rgb + 3 * mid;
+
+      // TODO: this code is more like linear interpolation
+      // const float *raw_color_start = cbi->colorbar_rgb + 3 * i;
+      // const float *raw_color_end = cbi->colorbar_rgb + 3 * (i+1);
+      // float stepped_color[3];
+      // stepped_color[0] = (raw_color_start[0]+raw_color_end[0])/2.0;
+      // stepped_color[1] = (raw_color_start[1]+raw_color_end[1])/2.0;
+      // stepped_color[2] = (raw_color_start[2]+raw_color_end[2])/2.0;
+
+      // The color at this step
+      const float *rgb_cb =
+          start_in_selection ? contour_color : stepped_color;
+      // The color at the next step
+      const float *rgb_cb_next =
+          end_in_selection ? contour_color : stepped_color;
+
+      float start = MIX2(i, N_STEPS - 1, pos.end, pos.start);
+      float end = MIX2(i+1, N_STEPS - 1, pos.end, pos.start);
+
+      if(horizontal) {
+        // Start of the colorbar
+        glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
+        glVertex2f(start, pos.left);
+        glVertex2f(start, pos.right);
+        // End of the colorbar
+        glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
+        glVertex2f(end, pos.right);
+        glVertex2f(end, pos.left);
+      }
+      else {
+        // Start of the colorbar
+        glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
+        glVertex2f(pos.left, start);
+        glVertex2f(pos.right, start);
+        // End of the colorbar
+        glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
+        glVertex2f(pos.right, end);
+        glVertex2f(pos.left, end);
+      }
     }
-    else {
-      // Start of the colorbar
-      glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
-      glVertex2f(pos.left, start);
-      glVertex2f(pos.right, start);
-      // End of the colorbar
-      glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
-      glVertex2f(pos.right, end);
-      glVertex2f(pos.left, end);
+    break;
+  case SHADED_CONTOURS:
+  default:
+    for(int i = 0; i < MAXRGB - 1; i++) {
+      if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0)
+        continue;
+      // Is this index in the selected contour range
+      int start_in_selection =
+          i >= selection_start_index && i <= selection_end_index;
+      // Is the next index in the selected contour range
+      int end_in_selection =
+          i + 1 >= selection_start_index && i + 1 <= selection_end_index;
+      // The color at this step
+      const float *rgb_cb =
+          start_in_selection ? contour_color : cbi->colorbar_rgb + 3 * i;
+      // The color at the next step
+      const float *rgb_cb_next =
+          end_in_selection ? contour_color : cbi->colorbar_rgb + 3 * (i + 1);
+
+      float start = MIX2(i, MAXRGB - 1, pos.end, pos.start);
+      float end = MIX2(i + 1, MAXRGB - 1, pos.end, pos.start);
+
+      // if(colorbar_flip == 1) {
+      //   {
+      //     int nnn;
+
+      //     for(int n = 0; n < MAXRGB; n++) {
+      //       rgb_full_temp_local[n][0] = rgba[n][0];
+      //       rgb_full_temp_local[n][1] = rgba[n][1];
+      //       rgb_full_temp_local[n][2] = rgba[n][2];
+      //       rgb_full_temp_local[n][3] = rgba[n][3];
+      //     }
+      //     for(int n = 0; n < MAXRGB; n++) {
+      //       nnn = MAXRGB - 1 - n;
+      //       rgba[nnn][0] = rgb_full_temp_local[n][0];
+      //       rgba[nnn][1] = rgb_full_temp_local[n][1];
+      //       rgba[nnn][2] = rgb_full_temp_local[n][2];
+      //       rgba[nnn][3] = rgb_full_temp_local[n][3];
+      //     }
+      //   }
+      // }
+
+      if(horizontal) {
+        // Start of the colorbar
+        glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
+        glVertex2f(start, pos.left);
+        glVertex2f(start, pos.right);
+        // End of the colorbar
+        glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
+        glVertex2f(end, pos.right);
+        glVertex2f(end, pos.left);
+      }
+      else {
+        // Start of the colorbar
+        glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
+        glVertex2f(pos.left, start);
+        glVertex2f(pos.right, start);
+        // End of the colorbar
+        glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
+        glVertex2f(pos.right, end);
+        glVertex2f(pos.left, end);
+      }
     }
   }
+
   glEnd();
   if(options->show_extreme_mindata || options->show_extreme_maxdata) {
     float barmid = (pos.right + pos.left) / 2.0;
@@ -1089,11 +1149,9 @@ void DrawHorizontalColorbars(float rgb_full_local[MAXRGB][4]){
     options.setbw = setbw;
     options.show_extreme_mindata = show_extreme_mindata;
     options.show_extreme_maxdata = show_extreme_maxdata;
-    memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[2]));
-    memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[2]));
-    DrawHorizontalColorbarReg(GetGlobalScalebar(), colorbar_pos, setbw,
-                              use_transparency_data ? transparent_level : 1.0,
-                              &options);
+    memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[3]));
+    memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[3]));
+    DrawHorizontalColorbarReg(GetGlobalScalebar(), colorbar_pos, &options);
   }
 }
 
@@ -1208,8 +1266,8 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local,
       options.setbw = setbw;
       options.show_extreme_mindata = show_extreme_mindata;
       options.show_extreme_maxdata = show_extreme_maxdata;
-      memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[2]));
-      memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[2]));
+      memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[3]));
+      memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[3]));
       DrawVerticalColorbarReg(GetGlobalScalebar(), colorbar_pos, &options);
     }
   }

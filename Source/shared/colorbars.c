@@ -410,6 +410,7 @@ unsigned char SetAlpha(unsigned char *node_rgb) {
   return 255;
 }
 
+
 /* ------------------ RemapColorbar ------------------------ */
 
 void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
@@ -482,14 +483,14 @@ void RemapColorbar(colorbardata *cbi, int show_extreme_mindata,
     colorbar_alpha[i] = SetAlpha(node_rgb);
   }
   if(show_extreme_mindata == 1) {
-    colorbar_rgb[0] = rgb_below_min[0];
-    colorbar_rgb[1] = rgb_below_min[1];
-    colorbar_rgb[2] = rgb_below_min[2];
+    colorbar_rgb[0] = rgb_below_min[0] / 255.0;
+    colorbar_rgb[1] = rgb_below_min[1] / 255.0;
+    colorbar_rgb[2] = rgb_below_min[2] / 255.0;
   }
   if(show_extreme_maxdata == 1) {
-    colorbar_rgb[0 + 3 * 255] = rgb_above_max[0];
-    colorbar_rgb[1 + 3 * 255] = rgb_above_max[1];
-    colorbar_rgb[2 + 3 * 255] = rgb_above_max[2];
+    colorbar_rgb[0 + 3 * 255] = rgb_above_max[0] / 255.0;
+    colorbar_rgb[1 + 3 * 255] = rgb_above_max[1] / 255.0;
+    colorbar_rgb[2 + 3 * 255] = rgb_above_max[2] / 255.0;
   }
   Rgb2Dist(cbi);
   CheckMemory;
