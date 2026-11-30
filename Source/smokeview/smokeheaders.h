@@ -223,7 +223,7 @@ EXTERNCPP void CheckLab(void);
 EXTERNCPP int  CountColorbars(void);
 EXTERNCPP void DrawColorbarPathCIELab(void);
 EXTERNCPP void DrawColorbarPathRGB(void);
-EXTERNCPP void DrawHorizontalColorbars(void);
+EXTERNCPP void DrawHorizontalColorbars(float rgb_full_local[MAXRGB][4]);
 EXTERNCPP void DrawHorizontalColorbarRegLabels(void);
 EXTERNCPP void DrawVerticalColorbars(int vcolorbar_top_pos,
                                      int vcolorbar_down_pos,

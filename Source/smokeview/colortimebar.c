@@ -861,9 +861,85 @@ int CountColorbars(void){
   return count;
 }
 
+void DrawVerticalColorbarExtreme(int vcolorbar_top_pos_local,
+                                 int vcolorbar_down_pos_local,
+                                 float rgb_full_local[MAXRGB][4],
+                                 int show_extreme_mindata_local,
+                                 int have_extreme_mindata_local,
+                                 int show_extreme_maxdata_local,
+                                 int have_extreme_maxdata_local) {
+  if(show_extreme_mindata_local == 1 || show_extreme_maxdata_local == 1) {
+    float barmid;
+
+    barmid = (vcolorbar_right_pos + vcolorbar_left_pos) / 2.0;
+
+    if(have_extreme_mindata_local == 1 || have_extreme_maxdata_local == 1)
+      glEnable(GL_POLYGON_SMOOTH);
+
+    if(show_extreme_mindata_local == 1 && have_extreme_mindata_local == 1) {
+      glBegin(GL_TRIANGLES);
+      glColor4fv(rgb_full_local[0]);
+
+      glVertex2f(vcolorbar_left_pos, vcolorbar_down_pos_local);
+      glVertex2f(barmid, vcolorbar_down_pos_local - 0.866 * vcolorbar_delta);
+      glVertex2f(vcolorbar_right_pos, vcolorbar_down_pos_local);
+      glEnd();
+    }
+
+    if(show_extreme_maxdata_local == 1 && have_extreme_maxdata_local == 1) {
+      glBegin(GL_TRIANGLES);
+      glColor4fv(rgb_full_local[MAXRGB - 1]);
+      glVertex2f(vcolorbar_right_pos, vcolorbar_top_pos_local);
+      glVertex2f(barmid, vcolorbar_top_pos_local + 0.866 * vcolorbar_delta);
+      glVertex2f(vcolorbar_left_pos, vcolorbar_top_pos_local);
+      glEnd();
+    }
+    if(have_extreme_mindata_local == 1 || have_extreme_maxdata_local == 1)
+      glDisable(GL_POLYGON_SMOOTH);
+  }
+}
+
+void DrawHorizontalColorbarExtreme(int hcolorbar_top_pos_local,
+                                   int hcolorbar_down_pos_local,
+                                   float rgb_full_local[MAXRGB][4],
+                                   int show_extreme_mindata_local,
+                                   int have_extreme_mindata_local,
+                                   int show_extreme_maxdata_local,
+                                   int have_extreme_maxdata_local) {
+  if(show_extreme_mindata_local == 1 || show_extreme_maxdata_local == 1) {
+    float barmid;
+
+    barmid = (hcolorbar_top_pos + hcolorbar_down_pos) / 2.0;
+
+    if(have_extreme_mindata_local == 1 || have_extreme_maxdata_local == 1)
+      glEnable(GL_POLYGON_SMOOTH);
+
+    if(show_extreme_mindata == 1 && have_extreme_mindata_local == 1) {
+      glBegin(GL_TRIANGLES);
+      glColor4fv(rgb_full[0]);
+
+      glVertex2f(hcolorbar_left_pos, hcolorbar_down_pos);
+      glVertex2f(hcolorbar_left_pos, hcolorbar_top_pos);
+      glVertex2f(hcolorbar_left_pos - 0.866 * hcolorbar_delta, barmid);
+      glEnd();
+    }
+
+    if(show_extreme_maxdata_local == 1 && have_extreme_maxdata_local == 1) {
+      glBegin(GL_TRIANGLES);
+      glColor4fv(rgb_full[MAXRGB - 1]);
+      glVertex2f(hcolorbar_right_pos, hcolorbar_top_pos);
+      glVertex2f(hcolorbar_right_pos, hcolorbar_down_pos);
+      glVertex2f(hcolorbar_right_pos + 0.866 * hcolorbar_delta, barmid);
+      glEnd();
+    }
+    if(have_extreme_mindata_local == 1 || have_extreme_maxdata_local == 1)
+      glDisable(GL_POLYGON_SMOOTH);
+  }
+}
+
 /* ------------------ DrawHorizontalColorbars ------------------------ */
 
-void DrawHorizontalColorbars(void){
+void DrawHorizontalColorbars(float rgb_full_local[MAXRGB][4]){
   int doit=0;
   int showcfast_local = 0;
   int show_slice_colorbar_local = 0;
@@ -980,35 +1056,12 @@ void DrawHorizontalColorbars(void){
     colorbar_pos.right = hcolorbar_down_pos;
     colorbar_pos.end = hcolorbar_right_pos;
     DrawHorizontalColorbarReg(GetGlobalScalebar(), colorbar_pos, setbw,
-                            use_transparency_data ? transparent_level : 1.0);
+                              use_transparency_data ? transparent_level : 1.0);
   }
-  if(show_extreme_mindata == 1 || show_extreme_maxdata == 1){
-    float barmid;
-
-    barmid = (hcolorbar_top_pos + hcolorbar_down_pos) / 2.0;
-
-    if(have_extreme_mindata == 1 || have_extreme_maxdata == 1)glEnable(GL_POLYGON_SMOOTH);
-
-    if(show_extreme_mindata == 1 && have_extreme_mindata == 1){
-      glBegin(GL_TRIANGLES);
-      glColor4fv(rgb_full[0]);
-
-      glVertex2f(hcolorbar_left_pos, hcolorbar_down_pos);
-      glVertex2f(hcolorbar_left_pos, hcolorbar_top_pos);
-      glVertex2f(hcolorbar_left_pos - 0.866*hcolorbar_delta,barmid);
-      glEnd();
-    }
-
-    if(show_extreme_maxdata == 1 && have_extreme_maxdata == 1){
-      glBegin(GL_TRIANGLES);
-      glColor4fv(rgb_full[MAXRGB - 1]);
-      glVertex2f(hcolorbar_right_pos, hcolorbar_top_pos);
-      glVertex2f(hcolorbar_right_pos, hcolorbar_down_pos);
-      glVertex2f(hcolorbar_right_pos + 0.866*hcolorbar_delta, barmid);
-      glEnd();
-    }
-    if(have_extreme_mindata == 1 || have_extreme_maxdata == 1)glDisable(GL_POLYGON_SMOOTH);
-  }
+  DrawHorizontalColorbarExtreme(hcolorbar_top_pos, hcolorbar_down_pos,
+                                rgb_full_local, show_extreme_mindata,
+                                have_extreme_mindata, show_extreme_maxdata,
+                                have_extreme_maxdata);
 }
 
 /* ------------------ DrawVerticalColorbars ------------------------ */
@@ -1112,33 +1165,11 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local,
       DrawVerticalColorbarReg(GetGlobalScalebar(), colorbar_pos, setbw,
                               use_transparency_data ? transparent_level : 1.0);
     }
-    if(show_extreme_mindata==1||show_extreme_maxdata==1){
-      float barmid;
-
-      barmid=(vcolorbar_right_pos+vcolorbar_left_pos)/2.0;
-
-      if(have_extreme_mindata==1||have_extreme_maxdata==1)glEnable(GL_POLYGON_SMOOTH);
-
-      if(show_extreme_mindata==1&&have_extreme_mindata==1){
-        glBegin(GL_TRIANGLES);
-        glColor4fv(rgb_full_local[0]);
-
-        glVertex2f( vcolorbar_left_pos, vcolorbar_down_pos_local);
-        glVertex2f(            barmid, vcolorbar_down_pos_local-0.866*vcolorbar_delta);
-        glVertex2f(vcolorbar_right_pos, vcolorbar_down_pos_local);
-        glEnd();
-      }
-
-      if(show_extreme_maxdata==1&&have_extreme_maxdata==1){
-        glBegin(GL_TRIANGLES);
-        glColor4fv(rgb_full_local[MAXRGB-1]);
-        glVertex2f(vcolorbar_right_pos, vcolorbar_top_pos_local);
-        glVertex2f(            barmid, vcolorbar_top_pos_local+0.866*vcolorbar_delta);
-        glVertex2f( vcolorbar_left_pos, vcolorbar_top_pos_local);
-        glEnd();
-      }
-      if(have_extreme_mindata==1||have_extreme_maxdata==1)glDisable(GL_POLYGON_SMOOTH);
-    }
+    DrawVerticalColorbarExtreme(vcolorbar_top_pos_local,
+                                vcolorbar_down_pos_local, rgb_full_local,
+                                show_extreme_mindata, have_extreme_mindata,
+                                show_extreme_maxdata, have_extreme_maxdata
+    );
   }
 }
 
@@ -1918,7 +1949,7 @@ void DrawHorizontalColorbarRegLabelsTopLabels(top_labels *labels) {
 
 void DrawHorizontalScalebar(scalebar *sbar) {
   // TODO: pass the colorbar in as well
-  DrawHorizontalColorbars();
+  DrawHorizontalColorbars(rgb_full);
   for(int i = 0; i < sbar->n_legends; i++) {
     scalebar_legend *sbl = &sbar->legends[i];
     DrawHorizontalColorbarRegLabelsTicks(&sbl->ticks);
