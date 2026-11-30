@@ -736,8 +736,9 @@ void DrawColorbarReg(scalebar *sbar, quad_position pos, int horizontal,
       options->use_transparency_data ? options->transparent_level : 1.0;
 
   glBegin(GL_QUADS);
+#define N_STEPS 11
   switch(options->contour_type) {
-    // if(contour_type == LINE_CONTOURS) {
+    case LINE_CONTOURS:
   //   for(int n = 0; n < MAXRGB; n++) {
   //     rgb_full_temp_local[n][3] = rgba[n][3];
   //     rgba[n][3] = 0;
@@ -755,9 +756,78 @@ void DrawColorbarReg(scalebar *sbar, quad_position pos, int horizontal,
   //       rgba[j][3] = rgb_full_temp_local[j][3];
   //     }
   //   }
-  // }
-#define N_STEPS 11
 
+  // Width is the distance between lines
+  int  width = (int)((float)MAXRGB / (float)(N_STEPS-1));
+  // fprintf(stderr,"width: %d\n",width);
+  for(int i = 0; i < MAXRGB-1; i++) {
+      if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0)
+        continue;
+      // int cbmin = CLAMP(i * width, 0, 255);
+      // int cbmax = CLAMP(cbmin + options->colorbar_linewidth, 0, 255);
+      // cbmin = CLAMP(cbmax - options->colorbar_linewidth, 0, 255);
+      // If not within a certain distance of a line, skip. Currently it only hights the exact value
+      float delta = fmodf((float)i,(float)width);
+      // TODO: this is still not quite right as it doesn't deal with endpoints correctly.
+      if (ABS(delta)>2.5)continue;
+      // Is this index in the selected contour range
+      int start_in_selection =
+          i >= selection_start_index && i <= selection_end_index;
+      // Is the next index in the selected contour range
+      int end_in_selection =
+          i + 1 >= selection_start_index && i + 1 <= selection_end_index;
+      // The color at this step
+      const float *rgb_cb =
+          start_in_selection ? contour_color : cbi->colorbar_rgb + 3 * i;
+      // The color at the next step
+      const float *rgb_cb_next =
+          end_in_selection ? contour_color : cbi->colorbar_rgb + 3 * (i + 1);
+
+      float start = MIX2(i, MAXRGB - 1, pos.end, pos.start);
+      float end = MIX2(i + 1, MAXRGB - 1, pos.end, pos.start);
+
+      // if(colorbar_flip == 1) {
+      //   {
+      //     int nnn;
+
+      //     for(int n = 0; n < MAXRGB; n++) {
+      //       rgb_full_temp_local[n][0] = rgba[n][0];
+      //       rgb_full_temp_local[n][1] = rgba[n][1];
+      //       rgb_full_temp_local[n][2] = rgba[n][2];
+      //       rgb_full_temp_local[n][3] = rgba[n][3];
+      //     }
+      //     for(int n = 0; n < MAXRGB; n++) {
+      //       nnn = MAXRGB - 1 - n;
+      //       rgba[nnn][0] = rgb_full_temp_local[n][0];
+      //       rgba[nnn][1] = rgb_full_temp_local[n][1];
+      //       rgba[nnn][2] = rgb_full_temp_local[n][2];
+      //       rgba[nnn][3] = rgb_full_temp_local[n][3];
+      //     }
+      //   }
+      // }
+
+      if(horizontal) {
+        // Start of the colorbar
+        glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
+        glVertex2f(start, pos.left);
+        glVertex2f(start, pos.right);
+        // End of the colorbar
+        glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
+        glVertex2f(end, pos.right);
+        glVertex2f(end, pos.left);
+      }
+      else {
+        // Start of the colorbar
+        glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
+        glVertex2f(pos.left, start);
+        glVertex2f(pos.right, start);
+        // End of the colorbar
+        glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
+        glVertex2f(pos.right, end);
+        glVertex2f(pos.left, end);
+      }
+    }
+    break;
   case STEPPED_CONTOURS:
     for(int i = 0; i < N_STEPS-1; i++) {
       if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0)
