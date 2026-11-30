@@ -1572,13 +1572,18 @@ void CreateScalebar(scalebar *sbar) {
   int unitclass, unittype;
   // TODO: this is just referring to slices, is that the right thing? Sometimes
   // we might be looking at a boundary. This is almost certainly wrong as we're
-  // applying this to Isosurface, HVAC, and Plot3d
-  boundsdata *sb = slicebounds + slicefile_labelindex;
-  GetUnitInfo(sb->label->unit, &unitclass, &unittype);
-  // Scale for different units
-  if(unitclass >= 0 && unitclass < nunitclasses && unittype > 0) {
-    tttmin = ConvertUnits(unitclasses[unitclass].units[unittype], tttmin);
-    tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
+  // applying this to Isosurface, HVAC, and Plot3d. This is where a uniform
+  // definition of scalebars is useful
+  if (slicefile_labelindex >= 0) {
+    boundsdata *sb = slicebounds + slicefile_labelindex;
+    if (sb != NULL) {
+      GetUnitInfo(sb->label->unit, &unitclass, &unittype);
+      // Scale for different units
+      if(unitclass >= 0 && unitclass < nunitclasses && unittype > 0) {
+        tttmin = ConvertUnits(unitclasses[unitclass].units[unittype], tttmin);
+        tttmax = ConvertUnits(unitclasses[unitclass].units[unittype], tttmax);
+      }
+    }
   }
   if(MakeUniformScalebarTicks(&sbt, tttmin, tttmax, global_scase.nrgb - 1, 4,
                               0,colorbar_shift)) {
