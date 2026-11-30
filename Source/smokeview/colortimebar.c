@@ -700,8 +700,9 @@ int AddColorbar(int icolorbar){
 
 /* ------------------ DrawVerticalColorbarReg ------------------------ */
 
-void DrawColorbarReg(scalebar *sbar, quad_position pos, int use_bw,
-                             float alpha,int horizontal) {
+void DrawColorbarReg(scalebar *sbar, quad_position pos,
+                             int horizontal, color_options *options) {
+  // TODO: we aren't rendering stepped and lines properly
   colorbardata *cbi = sbar->colorbar;
 
   // If there is a selected contour, find which the indices where we should
@@ -729,7 +730,71 @@ void DrawColorbarReg(scalebar *sbar, quad_position pos, int use_bw,
   // is true.
   float highlight_black[3] = {0.0, 0.0, 0.0};
   float highlight_red[3] = {1.0, 0.0, 0.0};
-  const float *contour_color = use_bw == 1 ? highlight_red : highlight_black;
+  const float *contour_color =
+      options->setbw == 1 ? highlight_red : highlight_black;
+  float alpha =
+      options->use_transparency_data ? options->transparent_level : 1.0;
+
+  {
+    // if(contour_type == LINE_CONTOURS) {
+    //   for(int n = 0; n < MAXRGB; n++) {
+    //     rgb_full_temp_local[n][3] = rgba[n][3];
+    //     rgba[n][3] = 0;
+    //   }
+
+    //   int width;
+    //   width = (int)(256.0 / 10.0);
+    //   for(int n = 0; n < 11; n++) {
+    //     int cbmin, cbmax, j;
+
+    //     cbmin = CLAMP(n * width, 0, 255);
+    //     cbmax = CLAMP(cbmin + options->colorbar_linewidth, 0, 255);
+    //     cbmin = CLAMP(cbmax - options->colorbar_linewidth, 0, 255);
+    //     for(j = cbmin; j <= cbmax; j++) {
+    //       rgba[j][3] = rgb_full_temp_local[j][3];
+    //     }
+    //   }
+    // }
+    // if(contour_type == STEPPED_CONTOURS) {
+    //   int index[11];
+
+    //   for(int n = 0; n < 10; n++) {
+    //     index[n] = n * 25.4;
+    //   }
+    //   index[10] = MAXRGB;
+    //   for(int n = 0; n < 10; n++) {
+    //     int mid;
+
+    //     mid = (index[n] + index[n + 1]) / 2;
+    //     for(int i = index[n]; i < index[n + 1]; i++) {
+    //       rgba[i][0] = rgba[mid][0];
+    //       rgba[i][1] = rgba[mid][1];
+    //       rgba[i][2] = rgba[mid][2];
+    //       rgba[i][3] = rgba[mid][3];
+    //     }
+    //   }
+    // }
+    // if(colorbar_flip == 1) {
+    //   {
+    //     int nnn;
+
+    //     for(int n = 0; n < MAXRGB; n++) {
+    //       rgb_full_temp_local[n][0] = rgba[n][0];
+    //       rgb_full_temp_local[n][1] = rgba[n][1];
+    //       rgb_full_temp_local[n][2] = rgba[n][2];
+    //       rgb_full_temp_local[n][3] = rgba[n][3];
+    //     }
+    //     for(int n = 0; n < MAXRGB; n++) {
+    //       nnn = MAXRGB - 1 - n;
+    //       rgba[nnn][0] = rgb_full_temp_local[n][0];
+    //       rgba[nnn][1] = rgb_full_temp_local[n][1];
+    //       rgba[nnn][2] = rgb_full_temp_local[n][2];
+    //       rgba[nnn][3] = rgb_full_temp_local[n][3];
+    //     }
+    //   }
+    // }
+  }
+
   glBegin(GL_QUADS);
   for(int i = 0; i < MAXRGB - 1; i++) {
     if(cbi->colorbar_alpha[i] == 0 || cbi->colorbar_alpha[i + 1] == 0) continue;
@@ -746,43 +811,77 @@ void DrawColorbarReg(scalebar *sbar, quad_position pos, int use_bw,
     const float *rgb_cb_next =
         end_in_selection ? contour_color : cbi->colorbar_rgb + 3 * (i + 1);
 
+    float start = MIX2(i, MAXRGB - 1, pos.end, pos.start);
+    float end = MIX2(i + 1, MAXRGB - 1, pos.end, pos.start);
     if(horizontal) {
-      float start_x = MIX2(i, MAXRGB - 1, pos.end, pos.start);
-      float end_x = MIX2(i + 1, MAXRGB - 1, pos.end, pos.start);
       // Start of the colorbar
       glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
-      glVertex2f(start_x, pos.left);
-      glVertex2f(start_x, pos.right);
+      glVertex2f(start, pos.left);
+      glVertex2f(start, pos.right);
       // End of the colorbar
       glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
-      glVertex2f(end_x, pos.right);
-      glVertex2f(end_x, pos.left);
+      glVertex2f(end, pos.right);
+      glVertex2f(end, pos.left);
     }
     else {
-
-      float start_y = MIX2(i, MAXRGB - 1, pos.end, pos.start);
-      float end_y = MIX2(i + 1, MAXRGB - 1, pos.end, pos.start);
       // Start of the colorbar
       glColor4f(rgb_cb[0], rgb_cb[1], rgb_cb[2], alpha);
-      glVertex2f(pos.left, start_y);
-      glVertex2f(pos.right, start_y);
+      glVertex2f(pos.left, start);
+      glVertex2f(pos.right, start);
       // End of the colorbar
       glColor4f(rgb_cb_next[0], rgb_cb_next[1], rgb_cb_next[2], alpha);
-      glVertex2f(pos.right, end_y);
-      glVertex2f(pos.left, end_y);
+      glVertex2f(pos.right, end);
+      glVertex2f(pos.left, end);
     }
   }
   glEnd();
+  if(options->show_extreme_mindata || options->show_extreme_maxdata) {
+    float barmid = (pos.right + pos.left) / 2.0;
+    glEnable(GL_POLYGON_SMOOTH);
+    if(options->show_extreme_mindata) {
+      glBegin(GL_TRIANGLES);
+      glColor4f(options->rgb_below_min[0], options->rgb_below_min[1],
+                options->rgb_below_min[2], alpha);
+      if(horizontal) {
+        glVertex2f(pos.start, pos.right);
+        glVertex2f(pos.start, pos.left);
+        glVertex2f(pos.start - 0.866 * hcolorbar_delta, barmid);
+      }
+      else {
+        glVertex2f(pos.left, pos.start);
+        glVertex2f(barmid, pos.start - 0.866 * vcolorbar_delta);
+        glVertex2f(pos.right, pos.start);
+      }
+      glEnd();
+    }
+    if(options->show_extreme_maxdata) {
+      glBegin(GL_TRIANGLES);
+      glColor4f(options->rgb_above_max[0], options->rgb_above_max[1],
+                options->rgb_above_max[2], alpha);
+      if(horizontal) {
+        glVertex2f(pos.end, pos.left);
+        glVertex2f(pos.end, pos.right);
+        glVertex2f(pos.end + 0.866 * hcolorbar_delta, barmid);
+      }
+      else {
+        glVertex2f(pos.right, pos.end);
+        glVertex2f(barmid, pos.end + 0.866 * vcolorbar_delta);
+        glVertex2f(pos.left, pos.end);
+      }
+      glEnd();
+    }
+    glDisable(GL_POLYGON_SMOOTH);
+  }
 }
 
-void DrawHorizontalColorbarReg(scalebar *sbar, quad_position pos, int use_bw,
-                               float alpha) {
-  DrawColorbarReg(sbar, pos, use_bw, alpha, 1);
+void DrawHorizontalColorbarReg(scalebar *sbar, quad_position pos,
+                               color_options *options) {
+  DrawColorbarReg(sbar, pos,   1, options);
 }
 
-void DrawVerticalColorbarReg(scalebar *sbar, quad_position pos, int use_bw,
-                             float alpha) {
-  DrawColorbarReg(sbar, pos, use_bw, alpha, 0);
+void DrawVerticalColorbarReg(scalebar *sbar, quad_position pos,
+                             color_options *options) {
+  DrawColorbarReg(sbar, pos,   0, options);
 }
 
 #define COLORBAR_PART 0
@@ -859,70 +958,6 @@ int CountColorbars(void){
     count++;
   }
   return count;
-}
-
-void DrawVerticalColorbarExtreme(int vcolorbar_top_pos_local,
-                                 int vcolorbar_down_pos_local,
-                                 float rgb_full_local[MAXRGB][4],
-                                 int show_extreme_mindata_local,
-                                 int show_extreme_maxdata_local) {
-  if(show_extreme_mindata_local == 1 || show_extreme_maxdata_local == 1) {
-    float barmid = (vcolorbar_right_pos + vcolorbar_left_pos) / 2.0;
-    glEnable(GL_POLYGON_SMOOTH);
-    if(show_extreme_mindata_local) {
-      glBegin(GL_TRIANGLES);
-      glColor4fv(rgb_full_local[0]);
-
-      glVertex2f(vcolorbar_left_pos, vcolorbar_down_pos_local);
-      glVertex2f(barmid, vcolorbar_down_pos_local - 0.866 * vcolorbar_delta);
-      glVertex2f(vcolorbar_right_pos, vcolorbar_down_pos_local);
-      glEnd();
-    }
-
-    if(show_extreme_maxdata_local == 1) {
-      glBegin(GL_TRIANGLES);
-      glColor4fv(rgb_full_local[MAXRGB - 1]);
-      glVertex2f(vcolorbar_right_pos, vcolorbar_top_pos_local);
-      glVertex2f(barmid, vcolorbar_top_pos_local + 0.866 * vcolorbar_delta);
-      glVertex2f(vcolorbar_left_pos, vcolorbar_top_pos_local);
-      glEnd();
-    }
-    glDisable(GL_POLYGON_SMOOTH);
-  }
-}
-
-void DrawHorizontalColorbarExtreme(int hcolorbar_top_pos_local,
-                                   int hcolorbar_down_pos_local,
-                                   float rgb_full_local[MAXRGB][4],
-                                   int show_extreme_mindata_local,
-                                   int show_extreme_maxdata_local) {
-  if(show_extreme_mindata_local) {
-    float barmid;
-
-    barmid = (hcolorbar_top_pos + hcolorbar_down_pos) / 2.0;
-
-    glEnable(GL_POLYGON_SMOOTH);
-
-    if(show_extreme_mindata == 1) {
-      glBegin(GL_TRIANGLES);
-      glColor4fv(rgb_full[0]);
-
-      glVertex2f(hcolorbar_left_pos, hcolorbar_down_pos);
-      glVertex2f(hcolorbar_left_pos, hcolorbar_top_pos);
-      glVertex2f(hcolorbar_left_pos - 0.866 * hcolorbar_delta, barmid);
-      glEnd();
-    }
-
-    if(show_extreme_maxdata_local == 1) {
-      glBegin(GL_TRIANGLES);
-      glColor4fv(rgb_full[MAXRGB - 1]);
-      glVertex2f(hcolorbar_right_pos, hcolorbar_top_pos);
-      glVertex2f(hcolorbar_right_pos, hcolorbar_down_pos);
-      glVertex2f(hcolorbar_right_pos + 0.866 * hcolorbar_delta, barmid);
-      glEnd();
-    }
-    glDisable(GL_POLYGON_SMOOTH);
-  }
 }
 
 /* ------------------ DrawHorizontalColorbars ------------------------ */
@@ -1043,12 +1078,23 @@ void DrawHorizontalColorbars(float rgb_full_local[MAXRGB][4]){
     colorbar_pos.left = hcolorbar_top_pos;
     colorbar_pos.right = hcolorbar_down_pos;
     colorbar_pos.end = hcolorbar_right_pos;
+    color_options options = {0};
+    options.contour_type = contour_type;
+    options.use_transparency_data = use_transparency_data;
+    options.transparent_level = transparent_level;
+    options.colorbar_flip = colorbar_flip;
+    options.colorbar_linewidth = colorbar_linewidth;
+    options.colorbar_shift = colorbar_shift;
+    options.colorbar_selection_width = colorbar_selection_width;
+    options.setbw = setbw;
+    options.show_extreme_mindata = show_extreme_mindata;
+    options.show_extreme_maxdata = show_extreme_maxdata;
+    memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[2]));
+    memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[2]));
     DrawHorizontalColorbarReg(GetGlobalScalebar(), colorbar_pos, setbw,
-                              use_transparency_data ? transparent_level : 1.0);
+                              use_transparency_data ? transparent_level : 1.0,
+                              &options);
   }
-  DrawHorizontalColorbarExtreme(hcolorbar_top_pos, hcolorbar_down_pos,
-                                rgb_full_local, show_extreme_mindata,
-                                show_extreme_maxdata);
 }
 
 /* ------------------ DrawVerticalColorbars ------------------------ */
@@ -1079,6 +1125,7 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local,
     // -------------- draw plot3d colorbars ------------
 
     if(showplot3d==1&&contour_type==STEPPED_CONTOURS){
+      // TODO: why are stpped plot3d contours rendered differently?
       float top_hat;
 
       top_hat = vcolorbar_top_pos_local*(float)(global_scase.nrgb - 3) / (float)(global_scase.nrgb - 2)+vcolorbar_down_pos_local/(float)(global_scase.nrgb-2);
@@ -1149,12 +1196,22 @@ void DrawVerticalColorbars(int vcolorbar_top_pos_local,
       colorbar_pos.left = vcolorbar_left_pos;
       colorbar_pos.right = vcolorbar_right_pos;
       colorbar_pos.end = vcolorbar_top_pos_local;
-      DrawVerticalColorbarReg(GetGlobalScalebar(), colorbar_pos, setbw,
-                              use_transparency_data ? transparent_level : 1.0);
+      color_options options = {0};
+      options.contour_type = contour_type;
+      options.use_transparency_data = use_transparency_data;
+      options.transparent_level = transparent_level;
+      options.colorbar_flip = colorbar_flip;
+      options.colorbar_linewidth = colorbar_linewidth;
+      // options.colorbar_index = colorbar_index;
+      options.colorbar_shift = colorbar_shift;
+      options.colorbar_selection_width = colorbar_selection_width;
+      options.setbw = setbw;
+      options.show_extreme_mindata = show_extreme_mindata;
+      options.show_extreme_maxdata = show_extreme_maxdata;
+      memcpy(options.rgb_below_min, rgb_below_min, sizeof(unsigned char[2]));
+      memcpy(options.rgb_above_max, rgb_above_max, sizeof(unsigned char[2]));
+      DrawVerticalColorbarReg(GetGlobalScalebar(), colorbar_pos, &options);
     }
-    DrawVerticalColorbarExtreme(vcolorbar_top_pos_local,
-                                vcolorbar_down_pos_local, rgb_full_local,
-                                show_extreme_mindata, show_extreme_maxdata);
   }
 }
 
